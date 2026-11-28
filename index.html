@@ -524,6 +524,11 @@
   .shandle .shx { position: absolute; top: calc(var(--bh) - 6px); width: 58px; height: 64px; display: grid; place-items: center; isolation: isolate; background: linear-gradient(#EBC862,#D4A22F); clip-path: var(--hx6); color: #EBC862; font-size: 11px; font-weight: 800; touch-action: none; }
   .shandle .shx::before { content: ""; position: absolute; inset: 3px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
   .shandle.l .shx { left: -7px; } .shandle.r .shx { left: -51px; }
+  /* قلب أفقي: السداسي والأسنان إلى الجهة المعاكسة (يُفعَّل تلقائياً عند تراكب المؤشرين ويدوياً بنقرة على السداسي) */
+  .shandle.fo.l .stt { left: auto; right: 2px; } .shandle.fo.r .stt { right: auto; left: 2px; }
+  .shandle.fo.l .shx { left: -51px; } .shandle.fo.r .shx { left: -7px; }
+  /* قلب عمودي: السداسي فوق الشريط (تلقائي قرب أسفل المحادثة، ويدوياً بنقرة على الشريط) */
+  .shandle.fv .shx { top: -58px; } .shandle.fv .stt.a { top: auto; bottom: 7px; } .shandle.fv .stt.b { top: auto; bottom: 18px; }
   body.sdrag .shandle * { pointer-events: none; }
   /* علامة ✕ لصرف العجلة، وشريط التلوين، ونافذة الألوان */
   .wxz { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) scale(.6); width: 64px; height: 72px; display: none; place-items: center; z-index: 140; isolation: isolate; background: linear-gradient(#EBC862,#D4A22F); clip-path: var(--hx6); color: #EBC862; font-size: 26px; font-weight: 900; pointer-events: none; }
@@ -2023,7 +2028,7 @@ EMOJI_ICON["🎞"] = "video";
 let MARKS = {};
 try { MARKS = JSON.parse(localStorage.getItem("ibf_marks") || "{}") || {}; } catch (_) {}
 const saveMarks = () => { try { localStorage.setItem("ibf_marks", JSON.stringify(MARKS)); } catch (_) {} };
-const MARK_COLORS = ["#FFE14A", "#7CFF8A", "#6FE7FF", "#FF9AD5", "#FFB35C", "#FF6B6B", "#B58CFF", "#FFFFFF"];
+const MARK_COLORS = ["#7CFF8A", "#6FE7FF", "#FF9AD5", "#FF8A3D", "#FF6B6B", "#B58CFF", "#4D9BFF", "#FFFFFF"];   // بلا أصفر ولا ما يشبهه: الأصفر لون تحديد النص (::selection)
 let lastOp = null;                                   // آخر عملية قابلة للتراجع: { k } لتلوين، أو null لحقل الكتابة
 function wrapRange(mt, s, e, color) {
   const walker = document.createTreeWalker(mt, NodeFilter.SHOW_TEXT), segs = [];
@@ -2082,6 +2087,7 @@ function mountTextWheel(env) {
   let W = { x: 0.68, y: 0.6, open: false, s: 1, hidden: false };
   try { Object.assign(W, JSON.parse(localStorage.getItem("ibf_wheel") || "{}")); } catch (_) {}
   W.s = clamp(+W.s || 1, 0.6, 1.7);
+  W.open = false;                       // لا تُستعاد مفتوحة: تُفتح بالنقر على زرها فقط
   const root = h("div", { id: "twheel", class: "twheel" });
   const saveW = () => { try { localStorage.setItem("ibf_wheel", JSON.stringify(W)); } catch (_) {} };
   let svgEl = null, cenOf = {};
@@ -2181,8 +2187,7 @@ function mountTextWheel(env) {
     window.getSelection().removeAllRanges(); env.redraw();
   };
   const startPaint = (color) => {
-    const tg = target(); if (tg && tg.type === "msg" && tg.partial) paintSelection(tg, color);
-    PM = { color };
+    PM = { color };                       // اختيار اللون يهيّئ الماركر فقط؛ لا يُلوَّن نص ولا يتغير تحديد إلا بتمرير الإصبع
     env.box.style.touchAction = "none"; render();
   };
   const clearMsgMarks = () => { const m = msgOf(target()); if (m) { delete MARKS[env.chatId + ":" + m.id]; saveMarks(); env.redraw(); } else say("wh_marker_hint"); };
@@ -2232,9 +2237,9 @@ function mountTextWheel(env) {
   const sub = (kind, anchorAngle) => {
     closeSub(); closePal();
     const tg = target();
-    const cell = (label, icon, fn) => {
+    const cell = (label, icon, fn, keep) => {
       const b = h("button", { type: "button", class: "wcell" }, iconNode(icon), h("span", {}, label));
-      b.addEventListener("click", () => { closeSub(); fn(); });
+      b.addEventListener("click", () => { if (!keep) closeSub(); fn(); });
       return b;
     };
     let cells = [];
@@ -2243,7 +2248,8 @@ function mountTextWheel(env) {
       const go = (code) => { if (!text) { say("wh_hint_tap"); return; } window.open("https://translate.google.com/?sl=auto&tl=" + code + "&text=" + encodeURIComponent(text) + "&op=translate", "_blank", "noopener"); };
       cells = [cell("العربية", "translate", () => go("ar")), cell("English", "translate", () => go("en")), cell("Français", "translate", () => go("fr"))];
     } else if (kind === "undo") {
-      cells = [cell(s9("wh_undo_l"), "undo", () => undoOp("letter")), cell(s9("wh_undo_s"), "undo", () => undoOp("stage")), cell(s9("wh_undo_a"), "undo", () => undoOp("all"))];
+      const xb = h("button", { type: "button", class: "wcell clr" }, "✕"); xb.addEventListener("click", closeSub);   // تبقى الخيارات مفتوحة حتى تُغلق بـ ✕ أو بلمس خارجها
+      cells = [cell(s9("wh_undo_l"), "undo", () => undoOp("letter"), true), cell(s9("wh_undo_s"), "undo", () => undoOp("stage"), true), cell(s9("wh_undo_a"), "undo", () => undoOp("all"), true), xb];
     } else {
       const save = async (k) => {
         const m = msgOf(tg);
@@ -2374,44 +2380,60 @@ function mountTextWheel(env) {
   const edgePt = (mt, i, which) => {
     const idx = which === "S" ? i : i - 1, rc = charRect(mt, idx); if (!rc) return null;
     const ch = mt.textContent[idx], rtl = RTL_CH.test(ch) ? true : LTR_CH.test(ch) ? false : rtlOf(mt);
-    return { x: (which === "S") === rtl ? rc.right : rc.left, y: (rc.top + rc.bottom) / 2 };
+    return { x: (which === "S") === rtl ? rc.right : rc.left, y: (rc.top + rc.bottom) / 2, top: rc.top, bottom: rc.bottom, rtl };
   };
   const hideH = () => { hl.style.display = "none"; hr.style.display = "none"; };
   let hRaf = 0;
+  /* كل مؤشر يحمل موضعه الخاص (pin.off): مستقلان، يمكن عبور أحدهما الآخر (فيتبدّل دورا البداية والنهاية ويقلبان تلقائياً) */
+  const pin = { mt: null, off: [0, 0] };
+  const pinLo = () => Math.min(pin.off[0], pin.off[1]);
   const placeH = () => {
     hRaf = 0;
     const si = W.hidden || stroke ? null : selInfo(); if (!si) { hideH(); return; }
-    const bb = env.box.getBoundingClientRect(), rects = [...si.rg.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
-    if (!rects.length) { hideH(); return; }
-    let L = 1e9, Rr = -1e9, T = 1e9, B = -1e9;
-    rects.forEach((q) => { L = Math.min(L, q.left); Rr = Math.max(Rr, q.right); T = Math.min(T, q.top); B = Math.max(B, q.bottom); });
-    if (B < bb.top || T > bb.bottom) { hideH(); return; }
-    [[hl, L - 5, "wh_left"], [hr, Rr + 5, "wh_right"]].forEach(([d, x, k]) => {
-      d.style.display = "block"; d.style.left = x + "px"; d.style.top = (T - 2) + "px"; d.style.setProperty("--bh", (B - T + 4) + "px");
-      d.querySelector(".shx span").textContent = s9(k);
+    if (pin.mt !== si.mt || pinLo() !== si.S || Math.max(pin.off[0], pin.off[1]) !== si.E) { pin.mt = si.mt; pin.off = [si.S, si.E]; }   // تحديد جديد من خارج المؤشرين
+    const bb = env.box.getBoundingClientRect(), vw = window.innerWidth, pts = [];
+    for (let i = 0; i < 2; i++) {
+      const start = pin.off[i] === pinLo(), p = edgePt(si.mt, pin.off[i], start ? "S" : "E");
+      if (!p) { hideH(); return; }
+      pts.push({ start, p });
+    }
+    if (pts.every(({ p }) => p.bottom < bb.top || p.top > bb.bottom)) { hideH(); return; }
+    const near = Math.abs(pts[0].p.x - pts[1].p.x) < 66 && Math.abs(pts[0].p.y - pts[1].p.y) < 72;   // متراكبان: نفصل السداسيين تلقائياً
+    [hl, hr].forEach((d, i) => {
+      const { start, p } = pts[i], side = start ? (p.rtl ? "r" : "l") : (p.rtl ? "l" : "r"), bh = Math.max(24, p.bottom - p.top + 4);
+      const noRoom = p.top - 2 + bh + 58 > Math.min(bb.bottom, window.innerHeight - 8);
+      d.className = "shandle " + side + (near || W.fh ? " fo" : "") + (W.fv || noRoom ? " fv" : "");
+      d.style.display = "block"; d.style.left = clamp(p.x + (side === "l" ? -5 : 5), 6, vw - 6) + "px"; d.style.top = (p.top - 2) + "px"; d.style.setProperty("--bh", bh + "px");
+      d.querySelector(".shx span").textContent = s9(side === "l" ? "wh_left" : "wh_right");
     });
   };
   const schedH = () => { if (!hRaf) hRaf = requestAnimationFrame(placeH); };
-  [[hl, "l"], [hr, "r"]].forEach(([d, side]) => {
+  [[hl, 0], [hr, 1]].forEach(([d, idx]) => {
     let st = null;
     d.addEventListener("pointerdown", (e) => {
       if (!(e.target.closest && e.target.closest(".shx, .sbar"))) return;
-      const si = selInfo(); if (!si) return;
-      const ep = (side === "r") === rtlOf(si.mt) ? "S" : "E", pt = edgePt(si.mt, ep === "S" ? si.S : si.E, ep); if (!pt) return;
+      const si = selInfo(); if (!si || pin.mt !== si.mt) return;
+      const pt = edgePt(si.mt, pin.off[idx], pin.off[idx] === pinLo() ? "S" : "E"); if (!pt) return;
       e.preventDefault(); e.stopPropagation();
-      st = { mt: si.mt, fixed: ep === "S" ? si.E : si.S, px: e.clientX, py: e.clientY, x0: pt.x, y0: pt.y };
+      st = { mt: si.mt, px: e.clientX, py: e.clientY, x0: pt.x, y0: pt.y, moved: false, tap: e.target };
+      hl.style.zIndex = idx === 0 ? "129" : "128"; hr.style.zIndex = idx === 1 ? "129" : "128";   // المؤشر الممسوك فوق الآخر
       try { d.setPointerCapture(e.pointerId); } catch (_) {}
       document.body.classList.add("sdrag");
     });
     d.addEventListener("pointermove", (e) => {
       if (!st) return; e.preventDefault();
+      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 6) st.moved = true;
+      if (!st.moved) return;
       const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretAt(tx, ty);
       let off = null;
       if (c && mtOfNode(c.n) === st.mt) off = offIn(st.mt, c.n, c.o); else if (ty < mr.top) off = 0; else if (ty > mr.bottom) off = st.mt.textContent.length;
-      if (off == null || off === st.fixed) return;
-      setSel(st.mt, st.fixed, off);
+      if (off == null || off === pin.off[idx] || off === pin.off[1 - idx]) return;
+      pin.off[idx] = off; setSel(st.mt, pin.off[0], pin.off[1]);
     });
-    const end = () => { st = null; document.body.classList.remove("sdrag"); };
+    const end = (e) => {
+      if (!st) return; const s0 = st; st = null; document.body.classList.remove("sdrag");
+      if (!s0.moved && e.type === "pointerup") { if (s0.tap.closest(".shx")) W.fh = !W.fh; else W.fv = !W.fv; saveW(); placeH(); }   // نقرة بلا سحب: قلب أفقي (السداسي) أو عمودي (الشريط) للمؤشرين معاً
+    };
     d.addEventListener("pointerup", end); d.addEventListener("pointercancel", end);
   });
 
