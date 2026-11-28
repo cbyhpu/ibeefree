@@ -271,6 +271,8 @@
   .sp-s[lang="ar"] { font-family: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; letter-spacing: 0; font-weight: 800; }
   #splash { position: fixed; inset: 0; z-index: 200; background: #06101F; display: grid; place-items: center; transition: opacity .35s; }
   #splash.out { opacity: 0; pointer-events: none; }
+  #taptip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 150; width: max-content; max-width: 90vw; text-align: center; pointer-events: none; background: #0B1830; color: #EBC862; font-weight: 800; font-size: 14px; line-height: 1.4; padding: 9px 30px; clip-path: var(--hx); box-shadow: 0 0 0 2px #EBC862 inset; animation: tippulse 1.6s ease-in-out infinite; }
+  @keyframes tippulse { 50% { opacity: .55; } }
   .sp-o { padding: 3px; background: linear-gradient(135deg,#EBC862,#D4A22F); clip-path: polygon(40px 0,calc(100% - 40px) 0,100% 50%,calc(100% - 40px) 100%,40px 100%,0 50%); }
   .sp-i { background: #0D1C39; padding: 34px 64px; display: flex; flex-direction: column; align-items: center; gap: 14px; clip-path: polygon(40px 0,calc(100% - 40px) 0,100% 50%,calc(100% - 40px) 100%,40px 100%,0 50%); }
   .sp-t { color: #fff; font-size: 30px; font-weight: 800; }
@@ -501,12 +503,10 @@
   .wg.on polygon { fill: #EBC862; }
   .wg.on .wi { stroke: #0B1830; }
   .wg.on text { fill: #0B1830; }
-  .wfab, .whandle { position: absolute; isolation: isolate; padding: 0; display: grid; place-items: center; background: linear-gradient(#EBC862,#D4A22F); clip-path: var(--hx6); border-radius: 0; touch-action: none; }
-  .wfab { left: -23px; top: -26px; width: 46px; height: 52px; }
-  .whandle { width: 32px; height: 36px; }
-  .wfab::before, .whandle::before { content: ""; position: absolute; inset: 2px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
+  .wfab { position: absolute; left: -23px; top: -26px; width: 46px; height: 52px; isolation: isolate; padding: 0; display: grid; place-items: center; background: linear-gradient(#EBC862,#D4A22F); clip-path: var(--hx6); border-radius: 0; touch-action: none; }
+  .wfab::before { content: ""; position: absolute; inset: 2px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
   .wfab svg { width: 24px; height: 24px; }
-  .whandle svg { width: 18px; height: 18px; fill: #EBC862; stroke: none; }
+  .twheel { touch-action: none; }
   .wsub { position: absolute; left: 0; top: 0; width: 0; height: 0; }
   .wcell { position: absolute; isolation: isolate; transform: translate(-50%, -50%); width: 70px; height: 62px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: linear-gradient(#EBC862,#D4A22F); color: #EBC862; font-size: 10px; font-weight: 800; clip-path: var(--hx6); border: 0; border-radius: 0; }
   .wcell::before { content: ""; position: absolute; inset: 2px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
@@ -514,6 +514,29 @@
   .wcell.sm { width: 40px; height: 44px; }
   .wcell.sm::before { display: none; }
   .wcell.clr { background: #0B1830; color: #EBC862; font-size: 16px; }
+  /* مؤشرا تحديد النص */
+  .shandle { position: fixed; z-index: 129; width: 0; height: 0; display: none; }
+  .shandle .sbar { position: absolute; left: -2px; top: 0; width: 4px; height: var(--bh); background: #EBC862; border-radius: 2px; box-shadow: 0 0 8px rgba(235,200,98,.7); touch-action: none; }
+  .shandle .sbar::after { content: ""; position: absolute; inset: 0 -12px; }
+  .shandle .stt { position: absolute; width: 14px; height: 3px; background: #EBC862; border-radius: 2px; pointer-events: none; }
+  .shandle .stt.a { top: 7px; } .shandle .stt.b { top: 18px; }
+  .shandle.l .stt { left: 2px; } .shandle.r .stt { right: 2px; }
+  .shandle .shx { position: absolute; top: calc(var(--bh) - 6px); width: 58px; height: 64px; display: grid; place-items: center; isolation: isolate; background: linear-gradient(#EBC862,#D4A22F); clip-path: var(--hx6); color: #EBC862; font-size: 11px; font-weight: 800; touch-action: none; }
+  .shandle .shx::before { content: ""; position: absolute; inset: 3px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
+  .shandle.l .shx { left: -7px; } .shandle.r .shx { left: -51px; }
+  body.sdrag .shandle * { pointer-events: none; }
+  /* علامة ✕ لصرف العجلة، وشريط التلوين، ونافذة الألوان */
+  .wxz { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) scale(.6); width: 64px; height: 72px; display: none; place-items: center; z-index: 140; isolation: isolate; background: linear-gradient(#EBC862,#D4A22F); clip-path: var(--hx6); color: #EBC862; font-size: 26px; font-weight: 900; pointer-events: none; }
+  .wxz::before { content: ""; position: absolute; inset: 3px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
+  .wxz.show { display: grid; transform: translateX(-50%) scale(1); }
+  .wxz.hot { background: #FF5A4D; color: #fff; } .wxz.hot::before { background: #7A1209; }
+  .pbtn { padding: 6px 14px; border: 1px solid #EBC862; border-radius: 14px; background: transparent; color: #EBC862; font-weight: 800; font-size: 12px; }
+  .pbtn.on { background: #EBC862; color: #0B1830; }
+  .wpal .prow { display: flex; gap: 6px; width: 100%; justify-content: center; margin-top: 6px; }
+  .wpal { position: absolute; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 8px; background: #0B1830; border: 2px solid #EBC862; border-radius: 16px; z-index: 2; }
+  .wsw { width: 46px; height: 52px; padding: 0; border: 0; border-radius: 0; background: var(--c); clip-path: var(--hx6); }
+  .wsw.clr { background: #12274D; color: #EBC862; font-size: 18px; font-weight: 900; }
+  body:has(.sheetbg, .overlay, .rdpop) :is(.twheel, .shandle, .wxz) { display: none !important; }
   .bubble.tgt { box-shadow: inset 0 0 0 2px rgba(235,200,98,.65); }
   mark.mk { color: #111; border-radius: 3px; padding: 0 1px; }
   mark.mk .hl { color: inherit; }
@@ -1146,21 +1169,21 @@ const S9 = {
     myname: "اسمي", left: "تغييرات الاسم المتبقية: ", limit: "وصلت للحد الأقصى: 3 تغييرات فقط.", save: "حفظ", gen: "مولّد الأسماء", owner: "المالك / الأدمن",
     mystatus: "حالتي", st_auto: "تلقائي", st_busy: "مشغول", allow: "السماح لأصدقائي بتسميتي", friends: "تسمية الأصدقاء", nick: "تسمية", nick_ask: "اكتب التسمية (اتركها فارغة للحذف):",
     nick_locked: "هذا الصديق لم يسمح بتغيير اسمه بعد.", p_on: "متصل", p_busy: "مشغول", p_off: "غير متصل",
-    w_msg: "أهلاً بك في IBeeFree. ننصحك بزيارة صفحة About للتعرف على التطبيق.", w_open: "فتح About", w_later: "ذكّرني لاحقاً", w_ok: "فهمت", w_thanks: "✓ تم. شكراً لك", reading: "Reading Mode", reading_note: "يعمل داخل المحادثات فقط: تظهر الرسائل من الطرفين كأنها مكتوبة على ورقة أشعة طبية. لا يغيّر ثيمات التطبيق ولا يتأثر بها.", smaller: "أصغر", normal: "عادي", larger: "أكبر", layoutw: "عرض الواجهة الحالي:", sz_before: "قبل", sz_now: "الآن", sz_sample: "نص تجريبي للتحقق من الحجم", wh_title: "عجلة النص", wh_on: "العجلة السداسية العائمة", wh_reset: "إعادة العجلة لمكانها", wh_select: "تحديد", wh_hive: "مخزن العسل", wh_copy: "نسخ", wh_translate: "ترجمة", wh_undo: "تراجع", wh_paste: "لصق", wh_marker: "تلوين", wh_cut: "قص", wh_hint_tap: "المس رسالة أو حدّد نصاً أولاً.", wh_cut_hint: "القص يعمل في حقل الكتابة. تم نسخ النص.", wh_paste_denied: "منع المتصفح اللصق. اضغط مطولاً في حقل الكتابة.", wh_marker_hint: "التلوين يعمل على نص الرسائل.", wh_clear: "إزالة التلوين", hv_nomatch: "لا يوجد في هذه الرسالة محتوى يناسب هذه الوجهة.", hv_notepad: "مفكرة", hv_gallery: "معرض", hv_video: "فيديو", hv_files: "ملفات", hv_videos: "الفيديو", btn_side: "مكان أزرار الإرسال والملفات", side_right: "يمين", side_left: "يسار", chat_set: "إعدادات المحادثة", quick: "تحكم سريع", flow: "تدفق الكلام", flow_down: "من الأعلى للأسفل (الأقدم أولاً)", flow_up: "الأحدث في الأعلى", browse: "نمط التصفح", m_vertical: "تمرير عمودي", m_horizontal: "تمرير أفقي", m_side: "تقليب جانبي (حسب اتجاه اللغة)", m_notepad: "تقليب للأعلى كالمفكرة", gest: "إيماءات السحب", gest_note: "اسحب من حافة الشاشة للرجوع. في التمرير العمودي: اسحب فقاعة جانباً لنسخ نصها.", block_note: "الحظر يوقف المراسلة مع هذا الصديق. سيُطلب تأكيدك قبل التنفيذ.", copied: "تم النسخ", today: "اليوم", yesterday: "أمس", search: "بحث في المحادثة", s_ph: "ابحث في الرسائل...", s_date: "التاريخ", s_from: "من الساعة", s_to: "إلى الساعة", s_topic: "الموضوع (Topic)", s_type: "النوع", t_all: "الكل", t_text: "نصوص", t_img: "صور", t_file: "ملفات", s_clear: "مسح الفلاتر", s_count: "نتيجة", s_topic_help: "الموضوع هو وسم تكتبه داخل الرسالة ويبدأ بعلامة # مثل #عمل أو #سفر. كل وسم موجود في هذه المحادثة يظهر هنا كزر. اضغط عليه لعرض الرسائل التي تحمل هذا الوسم فقط.", s_notopics: "لا توجد وسوم بعد. أضف وسماً داخل أي رسالة، مثل #عمل، وسيظهر هنا.", s_note: "يشمل آخر 200 رسالة محمّلة في المحادثة.", msg_actions: "إجراءات الرسالة", m_copy: "نسخ", m_select: "تحديد", m_delete: "حذف", selected: "المحدد:", only_own: "يمكنك حذف رسائلك فقط.", del_n: "حذف الرسائل المحددة؟ العدد: ", cancel: "إلغاء", tab_display: "العرض والخطوط", tab_nav: "التنقل", tab_priv: "الخصوصية والحظر", tab_snd: "الصوت والإشعارات", blocked: "الأصدقاء المحظورون", no_blocked: "لا يوجد أصدقاء محظورون.", unblock: "إلغاء الحظر", unblock_ask: "إلغاء الحظر عن ", rs_blue: "أشعة زرقاء باردة (Cool Blue X-Ray)", rs_mono: "أشعة أحادية اللون (X-Ray Monochrome)", rs_green: "أخضر نيون", rs_pink: "وردي نيون حار", rs_violet: "بنفسجي نيون", rs_warm: "توهج دافئ (ذهبي وأحمر)", rs_glasses: "أزرق عميق ونظارة صفراء نيون", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "الحروف التفاعلية", hv_next: "الهدف التالي:", hv_note_count: "يُحتسب ما ترسله أنت فقط، بحد أقصى 20 حرفاً لكل رسالة.", hv_letters: "تفصيل الحروف", hv_milestones: "المحطات", hv_perks: "الميزات المؤقتة", hv_perk_m: "ميزة المليون", hv_until: "حتى", hv_folder: "مجلد Hive", hv_images: "الصور", hv_texts: "النصوص", hv_other: "ملفات أخرى", hv_empty: "المجلد فارغ.", hv_delete: "حذف", hv_open: "فتح", hv_save: "حفظ في Hive Store", hv_saved: "تم الحفظ في Hive Store", hv_live: "تفاعل الحروف في المحادثة", hv_live_note: "إيقافه يوقف تلوين الحروف داخل المحادثة فقط. العدّاد يواصل العمل في الخلفية ونتائجه في Hive Store.", hv_100: "وصلت إلى 100 حرف تفاعلي!", hv_gift: "بلغت {n} حرفاً تفاعلياً. هديتك قادمة قريباً.", hv_mil: "بلغت مليون حرف! فُعّلت ميزة كبيرة لمدة 7 أيام (التفاصيل لاحقاً).", hv_test: "تجربة مؤقتة (للاختبار فقط)" },
+    w_msg: "أهلاً بك في IBeeFree. ننصحك بزيارة صفحة About للتعرف على التطبيق.", w_open: "فتح About", w_later: "ذكّرني لاحقاً", w_ok: "فهمت", w_thanks: "✓ تم. شكراً لك", reading: "Reading Mode", reading_note: "يعمل داخل المحادثات فقط: تظهر الرسائل من الطرفين كأنها مكتوبة على ورقة أشعة طبية. لا يغيّر ثيمات التطبيق ولا يتأثر بها.", smaller: "أصغر", normal: "عادي", larger: "أكبر", layoutw: "عرض الواجهة الحالي:", sz_before: "قبل", sz_now: "الآن", sz_sample: "نص تجريبي للتحقق من الحجم", wh_title: "عجلة النص", wh_on: "العجلة السداسية العائمة", wh_reset: "إعادة العجلة لمكانها", wh_select: "تحديد", wh_hive: "مخزن العسل", wh_copy: "نسخ", wh_translate: "ترجمة", wh_undo: "تراجع", wh_paste: "لصق", wh_marker: "تلوين", wh_cut: "قص", wh_hint_tap: "المس رسالة أو حدّد نصاً أولاً.", wh_cut_hint: "القص يعمل في حقل الكتابة. تم نسخ النص.", wh_paste_denied: "منع المتصفح اللصق. اضغط مطولاً في حقل الكتابة.", wh_marker_hint: "التلوين يعمل على نص الرسائل.", wh_clear: "إزالة التلوين", wh_left: "يسار", wh_right: "يمين", wh_undo_l: "حرف بحرف", wh_undo_s: "هذه المرحلة", wh_undo_a: "الكل", wh_free: "حر", wh_ruler: "مسطرة", wh_nothing: "لا يوجد ما يُتراجع عنه", hv_nomatch: "لا يوجد في هذه الرسالة محتوى يناسب هذه الوجهة.", hv_notepad: "مفكرة", hv_gallery: "معرض", hv_video: "فيديو", hv_files: "ملفات", hv_videos: "الفيديو", btn_side: "مكان أزرار الإرسال والملفات", side_right: "يمين", side_left: "يسار", chat_set: "إعدادات المحادثة", quick: "تحكم سريع", flow: "تدفق الكلام", flow_down: "من الأعلى للأسفل (الأقدم أولاً)", flow_up: "الأحدث في الأعلى", browse: "نمط التصفح", m_vertical: "تمرير عمودي", m_horizontal: "تمرير أفقي", m_side: "تقليب جانبي (حسب اتجاه اللغة)", m_notepad: "تقليب للأعلى كالمفكرة", gest: "إيماءات السحب", gest_note: "اسحب من حافة الشاشة للرجوع. في التمرير العمودي: اسحب فقاعة جانباً لنسخ نصها.", block_note: "الحظر يوقف المراسلة مع هذا الصديق. سيُطلب تأكيدك قبل التنفيذ.", copied: "تم النسخ", today: "اليوم", yesterday: "أمس", search: "بحث في المحادثة", s_ph: "ابحث في الرسائل...", s_date: "التاريخ", s_from: "من الساعة", s_to: "إلى الساعة", s_topic: "الموضوع (Topic)", s_type: "النوع", t_all: "الكل", t_text: "نصوص", t_img: "صور", t_file: "ملفات", s_clear: "مسح الفلاتر", s_count: "نتيجة", s_topic_help: "الموضوع هو وسم تكتبه داخل الرسالة ويبدأ بعلامة # مثل #عمل أو #سفر. كل وسم موجود في هذه المحادثة يظهر هنا كزر. اضغط عليه لعرض الرسائل التي تحمل هذا الوسم فقط.", s_notopics: "لا توجد وسوم بعد. أضف وسماً داخل أي رسالة، مثل #عمل، وسيظهر هنا.", s_note: "يشمل آخر 200 رسالة محمّلة في المحادثة.", msg_actions: "إجراءات الرسالة", m_copy: "نسخ", m_select: "تحديد", m_delete: "حذف", selected: "المحدد:", only_own: "يمكنك حذف رسائلك فقط.", del_n: "حذف الرسائل المحددة؟ العدد: ", cancel: "إلغاء", tab_display: "العرض والخطوط", tab_nav: "التنقل", tab_priv: "الخصوصية والحظر", tab_snd: "الصوت والإشعارات", blocked: "الأصدقاء المحظورون", no_blocked: "لا يوجد أصدقاء محظورون.", unblock: "إلغاء الحظر", unblock_ask: "إلغاء الحظر عن ", rs_blue: "أشعة زرقاء باردة (Cool Blue X-Ray)", rs_mono: "أشعة أحادية اللون (X-Ray Monochrome)", rs_green: "أخضر نيون", rs_pink: "وردي نيون حار", rs_violet: "بنفسجي نيون", rs_warm: "توهج دافئ (ذهبي وأحمر)", rs_glasses: "أزرق عميق ونظارة صفراء نيون", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "الحروف التفاعلية", hv_next: "الهدف التالي:", hv_note_count: "يُحتسب ما ترسله أنت فقط، بحد أقصى 20 حرفاً لكل رسالة.", hv_letters: "تفصيل الحروف", hv_milestones: "المحطات", hv_perks: "الميزات المؤقتة", hv_perk_m: "ميزة المليون", hv_until: "حتى", hv_folder: "مجلد Hive", hv_images: "الصور", hv_texts: "النصوص", hv_other: "ملفات أخرى", hv_empty: "المجلد فارغ.", hv_delete: "حذف", hv_open: "فتح", hv_save: "حفظ في Hive Store", hv_saved: "تم الحفظ في Hive Store", hv_live: "تفاعل الحروف في المحادثة", hv_live_note: "إيقافه يوقف تلوين الحروف داخل المحادثة فقط. العدّاد يواصل العمل في الخلفية ونتائجه في Hive Store.", hv_100: "وصلت إلى 100 حرف تفاعلي!", hv_gift: "بلغت {n} حرفاً تفاعلياً. هديتك قادمة قريباً.", hv_mil: "بلغت مليون حرف! فُعّلت ميزة كبيرة لمدة 7 أيام (التفاصيل لاحقاً).", hv_test: "تجربة مؤقتة (للاختبار فقط)" },
   en: { bx_app: "Appearance & Themes", bx_text: "Text & Fonts", bx_snd: "Sound & Notifications", bx_size: "Size & Animation", bx_priv: "Privacy & Names",
     dark: "Dark mode", bright: "In-app brightness", themes: "Themes", themes_note: "These options are independent of the phone's settings.",
     scale: "Resize", fit360: "Fit 360dp", fontfine: "Font fine-tuning", dflt: "Default", anim: "Animation", a_full: "Full", a_fast: "Fast", a_off: "Off",
     myname: "My name", left: "Name changes left: ", limit: "Limit reached: only 3 name changes.", save: "Save", gen: "Name generator", owner: "Owner / Admin",
     mystatus: "My status", st_auto: "Auto", st_busy: "Busy", allow: "Let friends nickname me", friends: "Friend nicknames", nick: "Nickname", nick_ask: "Type the nickname (leave empty to clear):",
     nick_locked: "This friend hasn't allowed nicknames yet.", p_on: "Online", p_busy: "Busy", p_off: "Offline",
-    w_msg: "Welcome to IBeeFree. We recommend visiting the About page to get to know the app.", w_open: "Open About", w_later: "Remind me later", w_ok: "Got it", w_thanks: "✓ Done. Thank you", reading: "Reading Mode", reading_note: "Works inside chats only: messages from both sides look written on a medical X-ray sheet. It never changes the app themes and is not affected by them.", smaller: "Smaller", normal: "Normal", larger: "Larger", layoutw: "Current layout width:", sz_before: "Before", sz_now: "Now", sz_sample: "Sample text to check the size", wh_title: "Text wheel", wh_on: "Floating hexagonal wheel", wh_reset: "Reset wheel position", wh_select: "Select", wh_hive: "Hive Store", wh_copy: "Copy", wh_translate: "Translate", wh_undo: "Undo", wh_paste: "Paste", wh_marker: "Marker", wh_cut: "Cut", wh_hint_tap: "Tap a message or select text first.", wh_cut_hint: "Cut works in the input box. The text was copied.", wh_paste_denied: "The browser blocked pasting. Long-press in the input box.", wh_marker_hint: "Marker works on message text.", wh_clear: "Clear marks", hv_nomatch: "This message has no content for that destination.", hv_notepad: "Notepad", hv_gallery: "Gallery", hv_video: "Video", hv_files: "Files", hv_videos: "Videos", btn_side: "Side of the Send and Files buttons", side_right: "Right", side_left: "Left", chat_set: "Chat settings", quick: "Quick controls", flow: "Conversation flow", flow_down: "Top to bottom (oldest first)", flow_up: "Newest on top", browse: "Browse mode", m_vertical: "Vertical scroll", m_horizontal: "Horizontal scroll", m_side: "Side flip (follows language direction)", m_notepad: "Flip up like a notepad", gest: "Swipe gestures", gest_note: "Swipe from the screen edge to go back. In vertical scroll: swipe a bubble sideways to copy its text.", block_note: "Blocking stops messaging with this friend. You will be asked to confirm.", copied: "Copied", today: "Today", yesterday: "Yesterday", search: "Search in chat", s_ph: "Search messages...", s_date: "Date", s_from: "From time", s_to: "To time", s_topic: "Topic", s_type: "Type", t_all: "All", t_text: "Text", t_img: "Images", t_file: "Files", s_clear: "Clear filters", s_count: "results", s_topic_help: "A topic is a tag you type inside a message, starting with # (for example #work or #travel). Every tag found in this chat appears here as a button. Tap one to show only the messages with that tag.", s_notopics: "No tags yet. Add one inside any message, like #work, and it will appear here.", s_note: "Covers the latest 200 messages loaded in the chat.", msg_actions: "Message actions", m_copy: "Copy", m_select: "Select", m_delete: "Delete", selected: "Selected:", only_own: "You can delete your own messages only.", del_n: "Delete the selected messages? Count: ", cancel: "Cancel", tab_display: "Display & Fonts", tab_nav: "Navigation", tab_priv: "Privacy & Blocking", tab_snd: "Sound & Notifications", blocked: "Blocked friends", no_blocked: "No blocked friends.", unblock: "Unblock", unblock_ask: "Unblock ", rs_blue: "Cool Blue X-Ray", rs_mono: "X-Ray Monochrome", rs_green: "Neon Green", rs_pink: "Neon Hot Pink", rs_violet: "Neon Violet", rs_warm: "Dual Warm Glow", rs_glasses: "Deep Blue & Neon Yellow", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Interactive letters", hv_next: "Next goal:", hv_note_count: "Only what you send is counted, up to 20 letters per message.", hv_letters: "Letter breakdown", hv_milestones: "Milestones", hv_perks: "Temporary perks", hv_perk_m: "Million perk", hv_until: "until", hv_folder: "Hive folder", hv_images: "Images", hv_texts: "Texts", hv_other: "Other files", hv_empty: "The folder is empty.", hv_delete: "Delete", hv_open: "Open", hv_save: "Save to Hive Store", hv_saved: "Saved to Hive Store", hv_live: "Letter interaction in chat", hv_live_note: "Turning it off stops coloring letters inside the chat only. The counter keeps running in the background and its results go to Hive Store.", hv_100: "You reached 100 interactive letters!", hv_gift: "You reached {n} interactive letters. Your gift is coming soon.", hv_mil: "You reached one million letters! A big feature is unlocked for 7 days (details later).", hv_test: "Temporary test (for testing only)" },
+    w_msg: "Welcome to IBeeFree. We recommend visiting the About page to get to know the app.", w_open: "Open About", w_later: "Remind me later", w_ok: "Got it", w_thanks: "✓ Done. Thank you", reading: "Reading Mode", reading_note: "Works inside chats only: messages from both sides look written on a medical X-ray sheet. It never changes the app themes and is not affected by them.", smaller: "Smaller", normal: "Normal", larger: "Larger", layoutw: "Current layout width:", sz_before: "Before", sz_now: "Now", sz_sample: "Sample text to check the size", wh_title: "Text wheel", wh_on: "Floating hexagonal wheel", wh_reset: "Reset wheel position", wh_select: "Select", wh_hive: "Hive Store", wh_copy: "Copy", wh_translate: "Translate", wh_undo: "Undo", wh_paste: "Paste", wh_marker: "Marker", wh_cut: "Cut", wh_hint_tap: "Tap a message or select text first.", wh_cut_hint: "Cut works in the input box. The text was copied.", wh_paste_denied: "The browser blocked pasting. Long-press in the input box.", wh_marker_hint: "Marker works on message text.", wh_clear: "Clear marks", wh_left: "Left", wh_right: "Right", wh_undo_l: "Letter", wh_undo_s: "This stage", wh_undo_a: "All", wh_free: "Free", wh_ruler: "Ruler", wh_nothing: "Nothing to undo", hv_nomatch: "This message has no content for that destination.", hv_notepad: "Notepad", hv_gallery: "Gallery", hv_video: "Video", hv_files: "Files", hv_videos: "Videos", btn_side: "Side of the Send and Files buttons", side_right: "Right", side_left: "Left", chat_set: "Chat settings", quick: "Quick controls", flow: "Conversation flow", flow_down: "Top to bottom (oldest first)", flow_up: "Newest on top", browse: "Browse mode", m_vertical: "Vertical scroll", m_horizontal: "Horizontal scroll", m_side: "Side flip (follows language direction)", m_notepad: "Flip up like a notepad", gest: "Swipe gestures", gest_note: "Swipe from the screen edge to go back. In vertical scroll: swipe a bubble sideways to copy its text.", block_note: "Blocking stops messaging with this friend. You will be asked to confirm.", copied: "Copied", today: "Today", yesterday: "Yesterday", search: "Search in chat", s_ph: "Search messages...", s_date: "Date", s_from: "From time", s_to: "To time", s_topic: "Topic", s_type: "Type", t_all: "All", t_text: "Text", t_img: "Images", t_file: "Files", s_clear: "Clear filters", s_count: "results", s_topic_help: "A topic is a tag you type inside a message, starting with # (for example #work or #travel). Every tag found in this chat appears here as a button. Tap one to show only the messages with that tag.", s_notopics: "No tags yet. Add one inside any message, like #work, and it will appear here.", s_note: "Covers the latest 200 messages loaded in the chat.", msg_actions: "Message actions", m_copy: "Copy", m_select: "Select", m_delete: "Delete", selected: "Selected:", only_own: "You can delete your own messages only.", del_n: "Delete the selected messages? Count: ", cancel: "Cancel", tab_display: "Display & Fonts", tab_nav: "Navigation", tab_priv: "Privacy & Blocking", tab_snd: "Sound & Notifications", blocked: "Blocked friends", no_blocked: "No blocked friends.", unblock: "Unblock", unblock_ask: "Unblock ", rs_blue: "Cool Blue X-Ray", rs_mono: "X-Ray Monochrome", rs_green: "Neon Green", rs_pink: "Neon Hot Pink", rs_violet: "Neon Violet", rs_warm: "Dual Warm Glow", rs_glasses: "Deep Blue & Neon Yellow", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Interactive letters", hv_next: "Next goal:", hv_note_count: "Only what you send is counted, up to 20 letters per message.", hv_letters: "Letter breakdown", hv_milestones: "Milestones", hv_perks: "Temporary perks", hv_perk_m: "Million perk", hv_until: "until", hv_folder: "Hive folder", hv_images: "Images", hv_texts: "Texts", hv_other: "Other files", hv_empty: "The folder is empty.", hv_delete: "Delete", hv_open: "Open", hv_save: "Save to Hive Store", hv_saved: "Saved to Hive Store", hv_live: "Letter interaction in chat", hv_live_note: "Turning it off stops coloring letters inside the chat only. The counter keeps running in the background and its results go to Hive Store.", hv_100: "You reached 100 interactive letters!", hv_gift: "You reached {n} interactive letters. Your gift is coming soon.", hv_mil: "You reached one million letters! A big feature is unlocked for 7 days (details later).", hv_test: "Temporary test (for testing only)" },
   fr: { bx_app: "Apparence et thèmes", bx_text: "Textes et polices", bx_snd: "Son et notifications", bx_size: "Taille et animation", bx_priv: "Confidentialité et noms",
     dark: "Mode sombre", bright: "Luminosité dans l'app", themes: "Thèmes", themes_note: "Ces options sont indépendantes des réglages du téléphone.",
     scale: "Redimensionner", fit360: "Adapter à 360dp", fontfine: "Réglage fin de la police", dflt: "Par défaut", anim: "Animation", a_full: "Complète", a_fast: "Rapide", a_off: "Désactivée",
     myname: "Mon nom", left: "Changements de nom restants : ", limit: "Limite atteinte : 3 changements seulement.", save: "Enregistrer", gen: "Générateur de noms", owner: "Propriétaire / Admin",
     mystatus: "Mon statut", st_auto: "Auto", st_busy: "Occupé", allow: "Autoriser mes amis à me surnommer", friends: "Surnoms des amis", nick: "Surnom", nick_ask: "Écrivez le surnom (vide pour effacer) :",
     nick_locked: "Cet ami n'a pas encore autorisé les surnoms.", p_on: "En ligne", p_busy: "Occupé", p_off: "Hors ligne",
-    w_msg: "Bienvenue sur IBeeFree. Nous vous conseillons de visiter la page About pour découvrir l'application.", w_open: "Ouvrir About", w_later: "Me le rappeler plus tard", w_ok: "Compris", w_thanks: "✓ Fait. Merci", reading: "Reading Mode", reading_note: "Fonctionne uniquement dans les discussions : les messages des deux côtés semblent écrits sur une radiographie. Il ne modifie pas les thèmes de l'application et n'en dépend pas.", smaller: "Plus petit", normal: "Normal", larger: "Plus grand", layoutw: "Largeur actuelle de l'interface :", sz_before: "Avant", sz_now: "Maintenant", sz_sample: "Texte d'essai pour vérifier la taille", wh_title: "Roue de texte", wh_on: "Roue hexagonale flottante", wh_reset: "Réinitialiser la position", wh_select: "Sélect.", wh_hive: "Hive Store", wh_copy: "Copier", wh_translate: "Traduire", wh_undo: "Annuler", wh_paste: "Coller", wh_marker: "Surligner", wh_cut: "Couper", wh_hint_tap: "Touchez un message ou sélectionnez du texte.", wh_cut_hint: "Couper fonctionne dans la zone de saisie. Le texte a été copié.", wh_paste_denied: "Le navigateur a bloqué le collage. Appui long dans la zone de saisie.", wh_marker_hint: "Le surlignage fonctionne sur le texte des messages.", wh_clear: "Effacer le surlignage", hv_nomatch: "Ce message n'a pas de contenu pour cette destination.", hv_notepad: "Bloc-notes", hv_gallery: "Galerie", hv_video: "Vidéo", hv_files: "Fichiers", hv_videos: "Vidéos", btn_side: "Côté des boutons Envoyer et Fichiers", side_right: "Droite", side_left: "Gauche", chat_set: "Paramètres de la discussion", quick: "Contrôles rapides", flow: "Flux de la conversation", flow_down: "De haut en bas (plus ancien d'abord)", flow_up: "Plus récent en haut", browse: "Mode de navigation", m_vertical: "Défilement vertical", m_horizontal: "Défilement horizontal", m_side: "Pages latérales (selon la langue)", m_notepad: "Pages vers le haut (bloc-notes)", gest: "Gestes de balayage", gest_note: "Balayez depuis le bord de l'écran pour revenir. En défilement vertical : balayez une bulle pour copier son texte.", block_note: "Le blocage arrête les messages avec cet ami. Une confirmation sera demandée.", copied: "Copié", today: "Aujourd'hui", yesterday: "Hier", search: "Rechercher dans la discussion", s_ph: "Rechercher des messages...", s_date: "Date", s_from: "De (heure)", s_to: "À (heure)", s_topic: "Sujet (Topic)", s_type: "Type", t_all: "Tout", t_text: "Textes", t_img: "Images", t_file: "Fichiers", s_clear: "Effacer les filtres", s_count: "résultats", s_topic_help: "Un sujet est une étiquette que vous écrivez dans un message, commençant par # (par exemple #travail ou #voyage). Chaque étiquette trouvée dans cette discussion apparaît ici comme un bouton. Touchez-en un pour n'afficher que les messages portant cette étiquette.", s_notopics: "Aucune étiquette pour l'instant. Ajoutez-en une dans un message, par exemple #travail, et elle apparaîtra ici.", s_note: "Couvre les 200 derniers messages chargés.", msg_actions: "Actions du message", m_copy: "Copier", m_select: "Sélectionner", m_delete: "Supprimer", selected: "Sélection :", only_own: "Vous ne pouvez supprimer que vos messages.", del_n: "Supprimer les messages sélectionnés ? Nombre : ", cancel: "Annuler", tab_display: "Affichage et polices", tab_nav: "Navigation", tab_priv: "Confidentialité et blocage", tab_snd: "Son et notifications", blocked: "Amis bloqués", no_blocked: "Aucun ami bloqué.", unblock: "Débloquer", unblock_ask: "Débloquer ", rs_blue: "Rayons X bleu froid", rs_mono: "Rayons X monochrome", rs_green: "Vert néon", rs_pink: "Rose vif néon", rs_violet: "Violet néon", rs_warm: "Lueur chaude (or et rouge)", rs_glasses: "Bleu profond et jaune néon", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Lettres interactives", hv_next: "Prochain objectif :", hv_note_count: "Seul ce que vous envoyez est compté, jusqu'à 20 lettres par message.", hv_letters: "Détail des lettres", hv_milestones: "Étapes", hv_perks: "Avantages temporaires", hv_perk_m: "Avantage du million", hv_until: "jusqu'au", hv_folder: "Dossier Hive", hv_images: "Images", hv_texts: "Textes", hv_other: "Autres fichiers", hv_empty: "Le dossier est vide.", hv_delete: "Supprimer", hv_open: "Ouvrir", hv_save: "Enregistrer dans Hive Store", hv_saved: "Enregistré dans Hive Store", hv_live: "Interaction des lettres dans la discussion", hv_live_note: "La désactiver arrête seulement la coloration des lettres dans la discussion. Le compteur continue en arrière-plan et ses résultats vont dans Hive Store.", hv_100: "Vous avez atteint 100 lettres interactives !", hv_gift: "Vous avez atteint {n} lettres interactives. Votre cadeau arrive bientôt.", hv_mil: "Vous avez atteint un million de lettres ! Une grande fonction est débloquée pour 7 jours (détails plus tard).", hv_test: "Test temporaire (pour essai seulement)" }
+    w_msg: "Bienvenue sur IBeeFree. Nous vous conseillons de visiter la page About pour découvrir l'application.", w_open: "Ouvrir About", w_later: "Me le rappeler plus tard", w_ok: "Compris", w_thanks: "✓ Fait. Merci", reading: "Reading Mode", reading_note: "Fonctionne uniquement dans les discussions : les messages des deux côtés semblent écrits sur une radiographie. Il ne modifie pas les thèmes de l'application et n'en dépend pas.", smaller: "Plus petit", normal: "Normal", larger: "Plus grand", layoutw: "Largeur actuelle de l'interface :", sz_before: "Avant", sz_now: "Maintenant", sz_sample: "Texte d'essai pour vérifier la taille", wh_title: "Roue de texte", wh_on: "Roue hexagonale flottante", wh_reset: "Réinitialiser la position", wh_select: "Sélect.", wh_hive: "Hive Store", wh_copy: "Copier", wh_translate: "Traduire", wh_undo: "Annuler", wh_paste: "Coller", wh_marker: "Surligner", wh_cut: "Couper", wh_hint_tap: "Touchez un message ou sélectionnez du texte.", wh_cut_hint: "Couper fonctionne dans la zone de saisie. Le texte a été copié.", wh_paste_denied: "Le navigateur a bloqué le collage. Appui long dans la zone de saisie.", wh_marker_hint: "Le surlignage fonctionne sur le texte des messages.", wh_clear: "Effacer le surlignage", wh_left: "Gauche", wh_right: "Droite", wh_undo_l: "Lettre", wh_undo_s: "Cette étape", wh_undo_a: "Tout", wh_free: "Libre", wh_ruler: "Règle", wh_nothing: "Rien à annuler", hv_nomatch: "Ce message n'a pas de contenu pour cette destination.", hv_notepad: "Bloc-notes", hv_gallery: "Galerie", hv_video: "Vidéo", hv_files: "Fichiers", hv_videos: "Vidéos", btn_side: "Côté des boutons Envoyer et Fichiers", side_right: "Droite", side_left: "Gauche", chat_set: "Paramètres de la discussion", quick: "Contrôles rapides", flow: "Flux de la conversation", flow_down: "De haut en bas (plus ancien d'abord)", flow_up: "Plus récent en haut", browse: "Mode de navigation", m_vertical: "Défilement vertical", m_horizontal: "Défilement horizontal", m_side: "Pages latérales (selon la langue)", m_notepad: "Pages vers le haut (bloc-notes)", gest: "Gestes de balayage", gest_note: "Balayez depuis le bord de l'écran pour revenir. En défilement vertical : balayez une bulle pour copier son texte.", block_note: "Le blocage arrête les messages avec cet ami. Une confirmation sera demandée.", copied: "Copié", today: "Aujourd'hui", yesterday: "Hier", search: "Rechercher dans la discussion", s_ph: "Rechercher des messages...", s_date: "Date", s_from: "De (heure)", s_to: "À (heure)", s_topic: "Sujet (Topic)", s_type: "Type", t_all: "Tout", t_text: "Textes", t_img: "Images", t_file: "Fichiers", s_clear: "Effacer les filtres", s_count: "résultats", s_topic_help: "Un sujet est une étiquette que vous écrivez dans un message, commençant par # (par exemple #travail ou #voyage). Chaque étiquette trouvée dans cette discussion apparaît ici comme un bouton. Touchez-en un pour n'afficher que les messages portant cette étiquette.", s_notopics: "Aucune étiquette pour l'instant. Ajoutez-en une dans un message, par exemple #travail, et elle apparaîtra ici.", s_note: "Couvre les 200 derniers messages chargés.", msg_actions: "Actions du message", m_copy: "Copier", m_select: "Sélectionner", m_delete: "Supprimer", selected: "Sélection :", only_own: "Vous ne pouvez supprimer que vos messages.", del_n: "Supprimer les messages sélectionnés ? Nombre : ", cancel: "Annuler", tab_display: "Affichage et polices", tab_nav: "Navigation", tab_priv: "Confidentialité et blocage", tab_snd: "Son et notifications", blocked: "Amis bloqués", no_blocked: "Aucun ami bloqué.", unblock: "Débloquer", unblock_ask: "Débloquer ", rs_blue: "Rayons X bleu froid", rs_mono: "Rayons X monochrome", rs_green: "Vert néon", rs_pink: "Rose vif néon", rs_violet: "Violet néon", rs_warm: "Lueur chaude (or et rouge)", rs_glasses: "Bleu profond et jaune néon", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Lettres interactives", hv_next: "Prochain objectif :", hv_note_count: "Seul ce que vous envoyez est compté, jusqu'à 20 lettres par message.", hv_letters: "Détail des lettres", hv_milestones: "Étapes", hv_perks: "Avantages temporaires", hv_perk_m: "Avantage du million", hv_until: "jusqu'au", hv_folder: "Dossier Hive", hv_images: "Images", hv_texts: "Textes", hv_other: "Autres fichiers", hv_empty: "Le dossier est vide.", hv_delete: "Supprimer", hv_open: "Ouvrir", hv_save: "Enregistrer dans Hive Store", hv_saved: "Enregistré dans Hive Store", hv_live: "Interaction des lettres dans la discussion", hv_live_note: "La désactiver arrête seulement la coloration des lettres dans la discussion. Le compteur continue en arrière-plan et ses résultats vont dans Hive Store.", hv_100: "Vous avez atteint 100 lettres interactives !", hv_gift: "Vous avez atteint {n} lettres interactives. Votre cadeau arrive bientôt.", hv_mil: "Vous avez atteint un million de lettres ! Une grande fonction est débloquée pour 7 jours (détails plus tard).", hv_test: "Test temporaire (pour essai seulement)" }
 };
 const s9 = (k) => (S9[LANG] || S9.en)[k];
 
@@ -2000,7 +2023,7 @@ EMOJI_ICON["🎞"] = "video";
 let MARKS = {};
 try { MARKS = JSON.parse(localStorage.getItem("ibf_marks") || "{}") || {}; } catch (_) {}
 const saveMarks = () => { try { localStorage.setItem("ibf_marks", JSON.stringify(MARKS)); } catch (_) {} };
-const MARK_COLORS = ["#FFE14A", "#7CFF8A", "#6FE7FF", "#FF9AD5", "#FFB35C"];
+const MARK_COLORS = ["#FFE14A", "#7CFF8A", "#6FE7FF", "#FF9AD5", "#FFB35C", "#FF6B6B", "#B58CFF", "#FFFFFF"];
 let lastOp = null;                                   // آخر عملية قابلة للتراجع: { k } لتلوين، أو null لحقل الكتابة
 function wrapRange(mt, s, e, color) {
   const walker = document.createTreeWalker(mt, NodeFilter.SHOW_TEXT), segs = [];
@@ -2020,7 +2043,10 @@ function wrapRange(mt, s, e, color) {
 function applyMarks(box, c) {
   box.querySelectorAll(".bubble[data-id]").forEach((b) => {
     const list = MARKS[c.chatId + ":" + b.dataset.id], mt = b.querySelector(".mt");
-    if (list && mt) list.forEach((mk) => wrapRange(mt, mk.s, mk.e, mk.c));
+    if (list && mt) list.forEach((mk) => {
+      if (mk.o) { const a = [...new Set(mk.o)].sort((p, q) => p - q), rs = []; a.forEach((i) => { const l = rs[rs.length - 1]; if (l && l[1] === i) l[1] = i + 1; else rs.push([i, i + 1]); }); rs.forEach(([x, y]) => wrapRange(mt, x, y, mk.c)); }
+      else wrapRange(mt, mk.s, mk.e, mk.c);
+    });
   });
 }
 
@@ -2046,24 +2072,32 @@ async function hiveSaveTo(c, m, kind, textOverride) {
   await hiveTx("readwrite", (st) => st.put({ ...base, id: key, kind, fileName: m.fileName || "file", dataUrl: d || null, text: m.text || "" })); return true;
 }
 
-/* ----- العجلة السداسية العائمة الثابتة ----- */
+/* ----- العجلة السداسية العائمة ----- */
 const WHEEL_R = 104;
 let wheelCleanup = null;
 function mountTextWheel(env) {
   if (wheelCleanup) wheelCleanup();
+  document.querySelectorAll(".twheel, .shandle, .wxz").forEach((n) => n.remove());
   const R = WHEEL_R, H = Math.sqrt(3) * R, r = R * 0.4, SVGNS = "http://www.w3.org/2000/svg";
-  let W = { x: 0.68, y: 0.6, open: false };
+  let W = { x: 0.68, y: 0.6, open: false, s: 1, hidden: false };
   try { Object.assign(W, JSON.parse(localStorage.getItem("ibf_wheel") || "{}")); } catch (_) {}
+  W.s = clamp(+W.s || 1, 0.6, 1.7);
   const root = h("div", { id: "twheel", class: "twheel" });
   const saveW = () => { try { localStorage.setItem("ibf_wheel", JSON.stringify(W)); } catch (_) {} };
-  const clampPos = () => {
-    const hw = W.open ? R + 24 : 30, hh = W.open ? H / 2 + 24 : 34, vw = window.innerWidth, vh = window.innerHeight;
-    let cx = clamp(W.x * vw, hw, vw - hw), cy = clamp(W.y * vh, hh + 44, vh - hh);
+  let svgEl = null, cenOf = {};
+  /* الموضع: داخل منطقة الرسائل فقط (أثناء السحب يُسمح بالنزول نحو علامة ✕) */
+  const clampPos = (free) => {
+    const bb = env.box.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    const hw = W.open ? (R + 20) * W.s : 28, hh = W.open ? (H / 2 + 20) * W.s : 30;
+    let top = Math.max(bb.top, 48) + hh, bot = Math.min(bb.bottom, vh) - hh;
+    if (free) { top = hh; bot = vh - 10; }
+    const cx = clamp(W.x * vw, hw, vw - hw), cy = bot > top ? clamp(W.y * vh, top, bot) : top;
     root.style.left = cx + "px"; root.style.top = cy + "px";
     return [cx, cy];
   };
-  let subEl = null;
+  let subEl = null, palEl = null;
   const closeSub = () => { if (subEl) { subEl.remove(); subEl = null; } };
+  const closePal = () => { if (palEl) { palEl.remove(); palEl = null; } };
 
   /* --- الهدف الحالي: تحديد داخل فقاعة، أو داخل حقل الكتابة، أو آخر رسالة لُمست --- */
   const target = () => {
@@ -2096,26 +2130,110 @@ function mountTextWheel(env) {
     copy() { const tg = target(); if (!tg || !tg.text) { say("wh_hint_tap"); return; } copyTxt(tg.text); },
     cut() {
       const tg = target();
-      if (tg && tg.type === "input" && env.input.selectionStart !== env.input.selectionEnd) { env.input.focus(); if (!document.execCommand("cut")) { copyTxt(tg.text); const a = env.input.selectionStart; env.input.setRangeText("", a, env.input.selectionEnd, "end"); } lastOp = null; return; }
+      if (tg && tg.type === "input" && env.input.selectionStart !== env.input.selectionEnd) { env.input.focus(); if (!document.execCommand("cut")) { copyTxt(tg.text); const a = env.input.selectionStart; env.input.setRangeText("", a, env.input.selectionEnd, "end"); } return; }
       if (tg && tg.text) { copyTxt(tg.text); say("wh_cut_hint"); return; }
       say("wh_hint_tap");
     },
     paste() {
       if (!navigator.clipboard || !navigator.clipboard.readText) { say("wh_paste_denied"); return; }
-      navigator.clipboard.readText().then((txt) => { if (!txt) return; env.input.focus(); if (!document.execCommand("insertText", false, txt)) env.input.setRangeText(txt, env.input.selectionStart, env.input.selectionEnd, "end"); lastOp = null; env.input.dispatchEvent(new Event("input")); }).catch(() => say("wh_paste_denied"));
-    },
-    undo() {
-      if (lastOp && MARKS[lastOp.k] && MARKS[lastOp.k].length) { MARKS[lastOp.k].pop(); if (!MARKS[lastOp.k].length) delete MARKS[lastOp.k]; saveMarks(); lastOp = null; env.redraw(); return; }
-      env.input.focus(); document.execCommand("undo");
+      navigator.clipboard.readText().then((txt) => { if (!txt) return; env.input.focus(); if (!document.execCommand("insertText", false, txt)) env.input.setRangeText(txt, env.input.selectionStart, env.input.selectionEnd, "end"); env.input.dispatchEvent(new Event("input")); }).catch(() => say("wh_paste_denied"));
     }
   };
-  /* القوائم الفرعية السداسية الجانبية: ترجمة / تلوين / مخزن العسل */
+
+  /* --- التراجع: حرف بحرف / هذه المرحلة / الكل --- */
+  const chatKeys = () => Object.keys(MARKS).filter((k) => k.startsWith(env.chatId + ":"));
+  const lastMark = () => { let best = null; chatKeys().forEach((k) => MARKS[k].forEach((mk, i) => { if (!best || (mk.g || 0) >= (best.mk.g || 0)) best = { k, mk, i }; })); return best; };
+  const dropMark = (b) => { MARKS[b.k].splice(b.i, 1); if (!MARKS[b.k].length) delete MARKS[b.k]; };
+  const undoOp = (mode) => {
+    if (mode === "all") { const ks = chatKeys(); if (!ks.length) { say("wh_nothing"); return; } ks.forEach((k) => delete MARKS[k]); saveMarks(); env.redraw(); return; }
+    const b = lastMark();
+    if (!b) { env.input.focus(); if (mode === "letter" && env.input.value) env.input.setRangeText("", env.input.value.length - 1, env.input.value.length, "end"); else document.execCommand("undo"); env.input.dispatchEvent(new Event("input")); return; }
+    if (mode === "stage") { const g = b.mk.g || 0; chatKeys().forEach((k) => { MARKS[k] = MARKS[k].filter((mk) => (mk.g || 0) !== g || (!g && mk !== b.mk)); if (!MARKS[k].length) delete MARKS[k]; }); }
+    else if (b.mk.o) { b.mk.o.pop(); if (!b.mk.o.length) dropMark(b); }
+    else { b.mk.e -= 1; if (b.mk.e <= b.mk.s) dropMark(b); }
+    saveMarks(); env.redraw();
+  };
+
+  /* --- أدوات النص: مواضع الحروف --- */
+  const textNodes = (mt) => { const w = document.createTreeWalker(mt, NodeFilter.SHOW_TEXT), a = []; let n; while ((n = w.nextNode())) a.push(n); return a; };
+  const locate = (mt, i) => { let pos = 0; for (const n of textNodes(mt)) { const len = n.nodeValue.length; if (i < pos + len) return [n, i - pos]; pos += len; } return null; };
+  const charRect = (mt, i) => { const a = locate(mt, i); if (!a) return null; const rg = document.createRange(); rg.setStart(a[0], a[1]); rg.setEnd(a[0], a[1] + 1); return rg.getBoundingClientRect(); };
+  const caretAt = (x, y) => {
+    if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); return p ? { n: p.offsetNode, o: p.offset } : null; }
+    if (document.caretRangeFromPoint) { const q = document.caretRangeFromPoint(x, y); return q ? { n: q.startContainer, o: q.startOffset } : null; }
+    return null;
+  };
+  const offIn = (mt, n, o) => { const q = document.createRange(); q.selectNodeContents(mt); q.setEnd(n, o); return q.toString().length; };
+  const mtOfNode = (n) => { const el = n && (n.nodeType === 1 ? n : n.parentElement); const mt = el && el.closest && el.closest(".mt"); return mt && env.box.contains(mt) ? mt : null; };
+  const mergeOffs = (o) => { const a = [...new Set(o)].sort((p, q) => p - q), out = []; a.forEach((i) => { const l = out[out.length - 1]; if (l && l[1] === i) l[1] = i + 1; else out.push([i, i + 1]); }); return out; };
+  const rtlOf = (mt) => getComputedStyle(mt).direction === "rtl";
+  const RTL_CH = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/, LTR_CH = /[A-Za-z]/;
+
+  /* --- التلوين الحر / بالمسطرة --- */
+  let PM = null, rulerOn = false, stroke = null;
+  const stopPaint = () => { PM = null; env.box.style.touchAction = ""; };
+  const paintSelection = (tg, color) => {
+    const m = msgOf(tg); if (!m || !tg.mt) return;
+    const pre = document.createRange(); pre.selectNodeContents(tg.mt); pre.setEnd(tg.range.startContainer, tg.range.startOffset);
+    const s = pre.toString().length, e = s + tg.range.toString().length; if (e <= s) return;
+    const o = []; for (let i = s; i < e; i++) o.push(i);
+    const k = env.chatId + ":" + m.id; (MARKS[k] = MARKS[k] || []).push({ c: color, g: Date.now(), o }); saveMarks();
+    window.getSelection().removeAllRanges(); env.redraw();
+  };
+  const startPaint = (color) => {
+    const tg = target(); if (tg && tg.type === "msg" && tg.partial) paintSelection(tg, color);
+    PM = { color };
+    env.box.style.touchAction = "none"; render();
+  };
+  const clearMsgMarks = () => { const m = msgOf(target()); if (m) { delete MARKS[env.chatId + ":" + m.id]; saveMarks(); env.redraw(); } else say("wh_marker_hint"); };
+  const charHit = (x, y, lock) => {
+    const c = caretAt(x, y); if (!c) return null;
+    const mt = mtOfNode(c.n); if (!mt || (lock && mt !== lock)) return null;
+    const off = offIn(mt, c.n, c.o), len = mt.textContent.length;
+    let best = null, bd = 1e9;
+    for (const i of [off - 1, off]) {
+      if (i < 0 || i >= len) continue;
+      const rc = charRect(mt, i); if (!rc || y < rc.top - 4 || y > rc.bottom + 4) continue;
+      const d = x < rc.left ? rc.left - x : x > rc.right ? x - rc.right : 0;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best == null || (!lock && bd > 18) ? null : { mt, i: best };
+  };
+  const paintAt = (x, y) => {
+    const hit = charHit(x, rulerOn ? stroke.y0 : y, rulerOn ? stroke.lock : null); if (!hit) return;
+    if (rulerOn && !stroke.lock) stroke.lock = hit.mt;
+    let rec = stroke.by.get(hit.mt); if (!rec) stroke.by.set(hit.mt, rec = { set: new Set(), o: [] });
+    if (rec.set.has(hit.i)) return; rec.set.add(hit.i); rec.o.push(hit.i); wrapRange(hit.mt, hit.i, hit.i + 1, stroke.color);
+  };
+  const onPD = (e) => {
+    if (!PM || !e.isPrimary) return;
+    e.preventDefault(); closeSub(); closePal();
+    stroke = { x: e.clientX, y: e.clientY, y0: e.clientY, g: Date.now(), by: new Map(), lock: null, color: PM.color };
+    try { env.box.setPointerCapture(e.pointerId); } catch (_) {}
+    paintAt(e.clientX, e.clientY);
+  };
+  const onPM = (e) => {
+    if (!stroke || !e.isPrimary) return; e.preventDefault();
+    const dx = e.clientX - stroke.x, dy = e.clientY - stroke.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 5));
+    for (let i = 1; i <= n; i++) paintAt(stroke.x + dx * i / n, stroke.y + dy * i / n);
+    stroke.x = e.clientX; stroke.y = e.clientY;
+  };
+  const onPU = () => {
+    if (!stroke) return; const s = stroke; stroke = null; let any = false;
+    s.by.forEach((rec, mt) => { const b = mt.closest(".bubble"); if (!b || !b.dataset.id) return; const k = env.chatId + ":" + b.dataset.id; (MARKS[k] = MARKS[k] || []).push({ c: s.color, g: s.g, o: rec.o }); any = true; });
+    if (any) { saveMarks(); env.redraw(); }
+  };
+  const swallow = (e) => { if (PM) { e.stopPropagation(); } };
+  env.box.addEventListener("pointerdown", onPD); env.box.addEventListener("pointermove", onPM);
+  env.box.addEventListener("pointerup", onPU); env.box.addEventListener("pointercancel", onPU);
+  env.box.addEventListener("click", swallow, true); env.box.addEventListener("contextmenu", (e) => { if (PM) e.preventDefault(); }, true);
+
+  /* --- النوافذ الفرعية السداسية: ترجمة / تراجع / مخزن العسل --- */
   const sub = (kind, anchorAngle) => {
-    closeSub();
+    closeSub(); closePal();
     const tg = target();
-    const cell = (label, icon, fn, small, color) => {
-      const b = h("button", { type: "button", class: "wcell" + (small ? " sm" : "") }, (color || !icon) ? "" : iconNode(icon), (color || !icon) ? "" : h("span", {}, label));
-      if (color) { b.style.background = color; b.setAttribute("aria-label", label); }
+    const cell = (label, icon, fn) => {
+      const b = h("button", { type: "button", class: "wcell" }, iconNode(icon), h("span", {}, label));
       b.addEventListener("click", () => { closeSub(); fn(); });
       return b;
     };
@@ -2124,19 +2242,8 @@ function mountTextWheel(env) {
       const text = tg && tg.text;
       const go = (code) => { if (!text) { say("wh_hint_tap"); return; } window.open("https://translate.google.com/?sl=auto&tl=" + code + "&text=" + encodeURIComponent(text) + "&op=translate", "_blank", "noopener"); };
       cells = [cell("العربية", "translate", () => go("ar")), cell("English", "translate", () => go("en")), cell("Français", "translate", () => go("fr"))];
-    } else if (kind === "marker") {
-      const paint = (color) => {
-        const m = msgOf(tg);
-        if (!tg || tg.type !== "msg" || !tg.mt || !m) { say("wh_marker_hint"); return; }
-        let s = 0, e = tg.mt.textContent.length;
-        if (tg.partial) { const pre = document.createRange(); pre.selectNodeContents(tg.mt); pre.setEnd(tg.range.startContainer, tg.range.startOffset); s = pre.toString().length; e = s + tg.range.toString().length; }
-        if (e <= s) return;
-        const k = env.chatId + ":" + m.id; (MARKS[k] = MARKS[k] || []).push({ s, e, c: color }); saveMarks(); lastOp = { k };
-        window.getSelection().removeAllRanges(); env.redraw();
-      };
-      cells = MARK_COLORS.map((col) => cell(col, "", () => paint(col), true, col));
-      const clr = cell(s9("wh_clear"), "", () => { const m = msgOf(tg); if (m) { delete MARKS[env.chatId + ":" + m.id]; saveMarks(); env.redraw(); } }, true);
-      clr.textContent = "✕"; clr.classList.add("clr"); cells.push(clr);
+    } else if (kind === "undo") {
+      cells = [cell(s9("wh_undo_l"), "undo", () => undoOp("letter")), cell(s9("wh_undo_s"), "undo", () => undoOp("stage")), cell(s9("wh_undo_a"), "undo", () => undoOp("all"))];
     } else {
       const save = async (k) => {
         const m = msgOf(tg);
@@ -2145,94 +2252,196 @@ function mountTextWheel(env) {
       };
       cells = [cell(s9("hv_notepad"), "note", () => save("text")), cell(s9("hv_gallery"), "image", () => save("image")), cell(s9("hv_video"), "video", () => save("video")), cell(s9("hv_files"), "box", () => save("other"))];
     }
-    const small = kind === "marker", cw = small ? 40 : 70, gap = small ? 6 : 6;
+    const cw = 70, gap = 6, rs = R * W.s;
     const rightSide = (parseFloat(root.style.left) || 0) < window.innerWidth / 2;
-    let ux, uy, tx, ty, dist;
-    if (anchorAngle === null) { ux = rightSide ? 1 : -1; uy = 0; dist = R + 10 + cw / 2; }
-    else { const a = anchorAngle * Math.PI / 180; ux = Math.cos(a); uy = Math.sin(a); dist = R * Math.cos(Math.PI / 6) + 10 + cw / 2; }
-    tx = -uy; ty = ux;
+    let ux, uy, dist;
+    if (anchorAngle === null) { ux = rightSide ? 1 : -1; uy = 0; dist = rs + 10 + cw / 2; }
+    else { const a = anchorAngle * Math.PI / 180; ux = Math.cos(a); uy = Math.sin(a); dist = rs * Math.cos(Math.PI / 6) + 10 + cw / 2; }
+    const tx = -uy, ty = ux;
     subEl = h("div", { class: "wsub" });
-    cells.forEach((cel, i) => {
-      const off = (i - (cells.length - 1) / 2) * (cw + gap);
-      cel.style.left = (ux * dist + tx * off) + "px"; cel.style.top = (uy * dist + ty * off) + "px";
-      subEl.append(cel);
-    });
+    cells.forEach((cel, i) => { const off = (i - (cells.length - 1) / 2) * (cw + gap); cel.style.left = (ux * dist + tx * off) + "px"; cel.style.top = (uy * dist + ty * off) + "px"; subEl.append(cel); });
     root.append(subEl);
   };
+  /* نافذة ألوان الماركر */
+  const openPal = () => {
+    closeSub(); closePal();
+    const el = h("div", { class: "wpal" });
+    MARK_COLORS.forEach((col) => { const b = h("button", { type: "button", class: "wsw", "aria-label": col }); b.style.setProperty("--c", col); b.addEventListener("click", () => { closePal(); startPaint(col); }); el.append(b); });
+    const mkb = (txt, on, fn) => { const b = h("button", { type: "button", class: "pbtn" + (on ? " on" : "") }, txt); b.addEventListener("click", fn); return b; };
+    const modes = [mkb(s9("wh_free"), !rulerOn, () => { rulerOn = false; modes[0].classList.add("on"); modes[1].classList.remove("on"); }), mkb(s9("wh_ruler"), rulerOn, () => { rulerOn = true; modes[1].classList.add("on"); modes[0].classList.remove("on"); })];
+    el.append(h("div", { class: "prow" }, ...modes, mkb("✕", false, () => { closePal(); clearMsgMarks(); })));
+    if (PM) el.append(h("div", { class: "prow" }, mkb("✓", false, () => { stopPaint(); render(); })));
+    root.append(el); palEl = el;
+    const [cx, cy] = clampPos(), pw = 4 * 50 + 20, half = (H / 2) * W.s;
+    el.style.width = pw + "px"; el.style.left = (clamp(cx - pw / 2, 4, window.innerWidth - pw - 4) - cx) + "px";
+    if (cy - half - 210 > Math.max(env.box.getBoundingClientRect().top, 48)) el.style.bottom = (half + 10) + "px"; else el.style.top = (half + 10) + "px";
+  };
 
-  /* --- بناء العجلة (SVG): 6 أقسام خارجية + سداسي وسطي مقسوم إلى جزأين --- */
+  /* --- بناء العجلة (SVG) --- */
   const buildWheel = () => {
-    const svg = document.createElementNS(SVGNS, "svg");
+    const svg = document.createElementNS(SVGNS, "svg"); cenOf = {};
     svg.setAttribute("viewBox", [-R, -H / 2, 2 * R, H].join(" ")); svg.setAttribute("width", 2 * R); svg.setAttribute("height", H); svg.setAttribute("class", "wsvg");
     const P = (rad, k) => [rad * Math.cos(k * Math.PI / 3), rad * Math.sin(k * Math.PI / 3)];
     const pts = (a) => a.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
     const cen = (a) => [a.reduce((s, p) => s + p[0], 0) / a.length, a.reduce((s, p) => s + p[1], 0) / a.length];
     const mk = (act, poly, icon, label, center) => {
-      const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class", "wg" + (center ? " c" : "")); g.dataset.a = act;
+      const g = document.createElementNS(SVGNS, "g"); g.setAttribute("class", "wg" + (center ? " c" : "") + (act === "marker" && PM ? " on" : "")); g.dataset.a = act;
       const pg = document.createElementNS(SVGNS, "polygon"); pg.setAttribute("points", pts(poly)); g.append(pg);
-      const [cx, cy] = cen(poly), sc = center ? 0.7 : 0.84;
+      const [cx, cy] = cen(poly), sc = center ? 0.7 : 0.84; cenOf[act] = [cx, cy];
       const ig = document.createElementNS(SVGNS, "g"); ig.setAttribute("class", "wi"); ig.setAttribute("transform", "translate(" + (cx - 12 * sc) + "," + (cy - (center ? 15 : 19)) + ") scale(" + sc + ")"); ig.innerHTML = ICON_PATHS[icon]; g.append(ig);
       const tx = document.createElementNS(SVGNS, "text"); tx.setAttribute("x", cx); tx.setAttribute("y", cy + (center ? 11 : 14)); tx.setAttribute("text-anchor", "middle"); tx.textContent = label; g.append(tx);
       svg.append(g);
     };
     const secs = [["translate", "translate", "wh_translate"], ["copy", "copy", "wh_copy"], ["cut", "cut", "wh_cut"], ["marker", "marker", "wh_marker"], ["paste", "paste", "wh_paste"], ["undo", "undo", "wh_undo"]];
     secs.forEach(([act, icon, lk], k) => mk(act, [P(R, k), P(R, k + 1), P(r, k + 1), P(r, k)], icon, s9(lk), false));
-    mk("select", [P(r, 3), P(r, 4), P(r, 5), P(r, 0)], "check", s9("wh_select"), true);         // العلوي (7)
-    mk("hive", [P(r, 0), P(r, 1), P(r, 2), P(r, 3)], "hive", s9("wh_hive"), true);            // السفلي (8)
+    mk("select", [P(r, 3), P(r, 4), P(r, 5), P(r, 0)], "check", s9("wh_select"), true);
+    mk("hive", [P(r, 0), P(r, 1), P(r, 2), P(r, 3)], "hive", s9("wh_hive"), true);
     return svg;
   };
   const ANGLE = { translate: 30, copy: 90, cut: 150, marker: 210, paste: 270, undo: 330 };
-  const handleDrag = (el, onTap) => {
-    let st = null;
-    el.addEventListener("pointerdown", (e) => { const [cx, cy] = clampPos(); st = { sx: e.clientX, sy: e.clientY, dx: cx - e.clientX, dy: cy - e.clientY, moved: false }; el.setPointerCapture(e.pointerId); closeSub(); });
-    el.addEventListener("pointermove", (e) => {
-      if (!st) return;
-      if (!st.moved && Math.hypot(e.clientX - st.sx, e.clientY - st.sy) > 8) st.moved = true;
-      if (st.moved) { W.x = (e.clientX + st.dx) / window.innerWidth; W.y = (e.clientY + st.dy) / window.innerHeight; clampPos(); }
-    });
-    const end = () => { if (!st) return; const moved = st.moved; st = null; if (moved) { const [cx, cy] = clampPos(); W.x = cx / window.innerWidth; W.y = cy / window.innerHeight; saveW(); } else onTap(); };
-    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", () => { st = null; });
+  const runAct = (act, g) => {
+    g.classList.add("on"); setTimeout(() => g.classList.remove("on"), 220);
+    if (act === "translate" || act === "undo") sub(act, ANGLE[act]);
+    else if (act === "marker") openPal();
+    else if (act === "hive") sub("hive", null);
+    else { closeSub(); closePal(); ACTIONS[act](); }
   };
   const render = () => {
-    closeSub();
-    root.replaceChildren();
+    closeSub(); closePal(); root.replaceChildren();
+    root.style.display = W.hidden ? "none" : "";
     root.classList.toggle("open", !!W.open);
     if (!W.open) {
-      const fab = h("button", { type: "button", class: "wfab", "aria-label": s9("wh_title"), title: s9("wh_title") }, iconNode("wheel"));
-      handleDrag(fab, () => { W.open = true; saveW(); render(); });
-      root.append(fab);
+      svgEl = null;
+      root.append(h("button", { type: "button", class: "wfab", "aria-label": s9("wh_title"), title: s9("wh_title") }, iconNode("wheel")));
     } else {
-      const svg = buildWheel(); svg.style.left = -R + "px"; svg.style.top = -H / 2 + "px";
-      svg.addEventListener("click", (e) => {
-        const g = e.target.closest && e.target.closest(".wg"); if (!g) return;
-        const act = g.dataset.a; g.classList.add("on"); setTimeout(() => g.classList.remove("on"), 220);
-        if (act === "translate" || act === "marker") sub(act, ANGLE[act]);
-        else if (act === "hive") sub("hive", null);
-        else { closeSub(); ACTIONS[act](); }
-      });
-      const hd = h("button", { type: "button", class: "whandle", "aria-label": s9("wh_title"), title: s9("wh_title") }, iconNode("grip"));
-      hd.style.left = (-R - 16) + "px"; hd.style.top = (-H / 2 - 16) + "px";
-      handleDrag(hd, () => { W.open = false; saveW(); render(); });
-      root.append(svg, hd);
+      const svg = buildWheel(); svg.style.left = -R + "px"; svg.style.top = -H / 2 + "px"; svg.style.transform = "scale(" + W.s + ")"; svgEl = svg; root.append(svg);
     }
     clampPos();
   };
-  /* لا تُفقد التحديد ولا التركيز عند لمس العجلة */
-  root.addEventListener("mousedown", (e) => e.preventDefault());
-  /* أثناء سحب التحديد تتلاشى العجلة حتى لا تحجب النص */
+
+  /* --- اللمس على العجلة: سحب من أي مكان، قرصة بإصبعين للتكبير/التصغير، ضغطة قرب الرمز أو النص لتنفيذ الأمر --- */
+  const xz = h("div", { class: "wxz", "aria-label": "✕" }, "✕"); document.body.append(xz);
+  const ptrs = new Map(); let drag = null, pinch = null;
+  const dist2 = () => { const a = [...ptrs.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
+  const overX = (x, y) => { const q = xz.getBoundingClientRect(); return Math.hypot(x - (q.left + q.width / 2), y - (q.top + q.height / 2)) < 56; };
+  const tapAt = (tgt, x, y) => {
+    if (!W.open) { if (tgt.closest && tgt.closest(".wfab")) { W.open = true; saveW(); render(); } return; }
+    const g = tgt.closest && tgt.closest(".wg"); if (!g || !svgEl) return;
+    const rc = svgEl.getBoundingClientRect(), sx = (x - rc.left) / rc.width * 2 * R - R, sy = (y - rc.top) / rc.height * H - H / 2, c = cenOf[g.dataset.a];
+    if (c && Math.hypot(sx - c[0], sy - c[1]) <= 30) runAct(g.dataset.a, g);
+  };
+  root.addEventListener("pointerdown", (e) => {
+    if (e.target.closest && e.target.closest(".wsub, .wpal")) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { root.setPointerCapture(e.pointerId); } catch (_) {}
+    if (ptrs.size === 1) { const [cx, cy] = clampPos(); drag = { dx: cx - e.clientX, dy: cy - e.clientY, sx: e.clientX, sy: e.clientY, moved: false, tgt: e.target }; closeSub(); closePal(); }
+    else if (ptrs.size === 2 && W.open) { drag = null; pinch = { d0: dist2(), s0: W.s }; }
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) { W.s = clamp(pinch.s0 * dist2() / pinch.d0, 0.4, 1.7); if (svgEl) svgEl.style.transform = "scale(" + W.s + ")"; clampPos(); return; }
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) { drag.moved = true; xz.classList.add("show"); }
+    if (drag.moved) { W.x = (e.clientX + drag.dx) / window.innerWidth; W.y = (e.clientY + drag.dy) / window.innerHeight; clampPos(true); xz.classList.toggle("hot", overX(e.clientX, e.clientY)); }
+  });
+  const upPtr = (e, cancel) => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+    if (pinch) { if (ptrs.size < 2) { pinch = null; if (W.s < 0.55) { W.s = 0.6; W.open = false; } else W.s = clamp(W.s, 0.6, 1.7); saveW(); render(); } return; }
+    if (!drag) return; const d = drag; drag = null; const onX = d.moved && overX(e.clientX, e.clientY); xz.classList.remove("show", "hot");
+    if (cancel) { clampPos(); return; }
+    if (d.moved) { if (onX) { W.hidden = true; closeSub(); closePal(); render(); saveW(); return; } const [cx, cy] = clampPos(); W.x = cx / window.innerWidth; W.y = cy / window.innerHeight; saveW(); }
+    else tapAt(d.tgt, e.clientX, e.clientY);
+  };
+  root.addEventListener("pointerup", (e) => upPtr(e, false)); root.addEventListener("pointercancel", (e) => upPtr(e, true));
+  root.addEventListener("mousedown", (e) => e.preventDefault());   // لا تُفقد التحديد ولا التركيز عند لمس العجلة
+  const recall = (e) => { if (W.hidden && e.target.closest && e.target.closest(".bubble")) { W.hidden = false; saveW(); render(); } };
+  env.box.addEventListener("click", recall, true); env.box.addEventListener("contextmenu", recall, true);
+
+  /* --- مؤشرا تحديد النص (يمين / يسار) --- */
+  const mkH = (side) => { const d = h("div", { class: "shandle " + side }, h("i", { class: "sbar" }), h("i", { class: "stt a" }), h("i", { class: "stt b" }), h("b", { class: "shx" }, h("span", {}, ""))); document.body.append(d); return d; };
+  const hl = mkH("l"), hr = mkH("r");
+  const selInfo = () => {
+    const sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const rg = sel.getRangeAt(0), mt = mtOfNode(rg.commonAncestorContainer); if (!mt) return null;
+    const pre = document.createRange(); pre.selectNodeContents(mt); pre.setEnd(rg.startContainer, rg.startOffset);
+    const S = pre.toString().length; return { mt, S, E: S + rg.toString().length, rg };
+  };
+  const setSel = (mt, a, b) => {
+    const lo = Math.min(a, b), hi = Math.max(a, b), p = locate(mt, lo), q = locate(mt, Math.max(lo, hi - 1)); if (!p || !q) return;
+    const rg = document.createRange(); rg.setStart(p[0], p[1]); rg.setEnd(q[0], q[1] + 1);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+  };
+  const edgePt = (mt, i, which) => {
+    const idx = which === "S" ? i : i - 1, rc = charRect(mt, idx); if (!rc) return null;
+    const ch = mt.textContent[idx], rtl = RTL_CH.test(ch) ? true : LTR_CH.test(ch) ? false : rtlOf(mt);
+    return { x: (which === "S") === rtl ? rc.right : rc.left, y: (rc.top + rc.bottom) / 2 };
+  };
+  const hideH = () => { hl.style.display = "none"; hr.style.display = "none"; };
+  let hRaf = 0;
+  const placeH = () => {
+    hRaf = 0;
+    const si = W.hidden || stroke ? null : selInfo(); if (!si) { hideH(); return; }
+    const bb = env.box.getBoundingClientRect(), rects = [...si.rg.getClientRects()].filter((q) => q.width > 0 && q.height > 0);
+    if (!rects.length) { hideH(); return; }
+    let L = 1e9, Rr = -1e9, T = 1e9, B = -1e9;
+    rects.forEach((q) => { L = Math.min(L, q.left); Rr = Math.max(Rr, q.right); T = Math.min(T, q.top); B = Math.max(B, q.bottom); });
+    if (B < bb.top || T > bb.bottom) { hideH(); return; }
+    [[hl, L - 5, "wh_left"], [hr, Rr + 5, "wh_right"]].forEach(([d, x, k]) => {
+      d.style.display = "block"; d.style.left = x + "px"; d.style.top = (T - 2) + "px"; d.style.setProperty("--bh", (B - T + 4) + "px");
+      d.querySelector(".shx span").textContent = s9(k);
+    });
+  };
+  const schedH = () => { if (!hRaf) hRaf = requestAnimationFrame(placeH); };
+  [[hl, "l"], [hr, "r"]].forEach(([d, side]) => {
+    let st = null;
+    d.addEventListener("pointerdown", (e) => {
+      if (!(e.target.closest && e.target.closest(".shx, .sbar"))) return;
+      const si = selInfo(); if (!si) return;
+      const ep = (side === "r") === rtlOf(si.mt) ? "S" : "E", pt = edgePt(si.mt, ep === "S" ? si.S : si.E, ep); if (!pt) return;
+      e.preventDefault(); e.stopPropagation();
+      st = { mt: si.mt, fixed: ep === "S" ? si.E : si.S, px: e.clientX, py: e.clientY, x0: pt.x, y0: pt.y };
+      try { d.setPointerCapture(e.pointerId); } catch (_) {}
+      document.body.classList.add("sdrag");
+    });
+    d.addEventListener("pointermove", (e) => {
+      if (!st) return; e.preventDefault();
+      const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretAt(tx, ty);
+      let off = null;
+      if (c && mtOfNode(c.n) === st.mt) off = offIn(st.mt, c.n, c.o); else if (ty < mr.top) off = 0; else if (ty > mr.bottom) off = st.mt.textContent.length;
+      if (off == null || off === st.fixed) return;
+      setSel(st.mt, st.fixed, off);
+    });
+    const end = () => { st = null; document.body.classList.remove("sdrag"); };
+    d.addEventListener("pointerup", end); d.addEventListener("pointercancel", end);
+  });
+
+  /* --- سلامة العرض: لا تظهر العجلة خارج المحادثة --- */
   let fadeT = null;
   const onSel = () => {
+    schedH();
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed && env.box.contains(sel.anchorNode)) { root.classList.add("fade"); clearTimeout(fadeT); fadeT = setTimeout(() => root.classList.remove("fade"), 800); }
   };
-  const onDocDown = (e) => { if (subEl && !root.contains(e.target)) closeSub(); };
-  const onResize = () => clampPos();
-  document.addEventListener("selectionchange", onSel);
-  document.addEventListener("pointerdown", onDocDown, true);
-  window.addEventListener("resize", onResize);
+  const onDocDown = (e) => { if ((subEl || palEl) && !root.contains(e.target)) { closeSub(); closePal(); } };
+  const onResize = () => { clampPos(); schedH(); };
+  const alive = () => env.box.isConnected && !!curChat;
+  const guard = () => { if (!alive() && wheelCleanup) wheelCleanup(); else schedH(); };
+  const onVis = () => { if (document.visibilityState === "hidden") { closeSub(); closePal(); hideH(); } else guard(); };
+  const guardT = setInterval(guard, 1000);
+  document.addEventListener("selectionchange", onSel); document.addEventListener("pointerdown", onDocDown, true);
+  document.addEventListener("visibilitychange", onVis); window.addEventListener("pageshow", guard); window.addEventListener("resize", onResize);
+  env.box.addEventListener("scroll", schedH, { passive: true });
   document.body.append(root);
   render();
-  wheelCleanup = () => { document.removeEventListener("selectionchange", onSel); document.removeEventListener("pointerdown", onDocDown, true); window.removeEventListener("resize", onResize); clearTimeout(fadeT); root.remove(); wheelCleanup = null; };
+  wheelCleanup = () => {
+    document.removeEventListener("selectionchange", onSel); document.removeEventListener("pointerdown", onDocDown, true);
+    document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pageshow", guard); window.removeEventListener("resize", onResize);
+    env.box.removeEventListener("scroll", schedH); env.box.removeEventListener("pointerdown", onPD); env.box.removeEventListener("pointermove", onPM);
+    env.box.removeEventListener("pointerup", onPU); env.box.removeEventListener("pointercancel", onPU); env.box.removeEventListener("click", swallow, true);
+    env.box.removeEventListener("click", recall, true); env.box.removeEventListener("contextmenu", recall, true);
+    stopPaint(); clearInterval(guardT); clearTimeout(fadeT); document.body.classList.remove("sdrag");
+    [root, xz, hl, hr].forEach((n) => n.remove()); wheelCleanup = null;
+  };
 }
 let wheelRemount = null;
 const resetWheelPos = () => { try { localStorage.removeItem("ibf_wheel"); } catch (_) {} };
@@ -3113,6 +3322,15 @@ function ensureGuard() {
 // اللمس لا يُعدّ «تفاعلاً» عند pointerdown، فنبني السلّم عند الرفع/النقر (يعمل في كل الشاشات بما فيها تسجيل الدخول)
 const armBack = () => { userActive = true; if (!rootTimer) ensureGuard(); };
 ["pointerup", "touchend", "click", "keydown"].forEach((ev) => window.addEventListener(ev, armBack, { capture: true, passive: true }));
+// المتصفح لا يفعّل حماية زر الرجوع قبل أول لمسة للشاشة: نطلبها صراحةً حتى لا يخرجك الزر عند الفتح
+(function () {
+  if (navigator.userActivation && navigator.userActivation.hasBeenActive) return;
+  const TIP = { ar: "المس الشاشة مرة واحدة لتفعيل زر الرجوع", en: "Touch the screen once to enable the Back button", fr: "Touchez l'écran une fois pour activer le bouton Retour" };
+  const tip = h("div", { id: "taptip", role: "status" }, TIP[LANG] || TIP.en);
+  document.body.append(tip);
+  const done = () => { tip.remove(); ["pointerup", "touchend", "click", "keydown"].forEach((ev) => window.removeEventListener(ev, done, true)); };
+  ["pointerup", "touchend", "click", "keydown"].forEach((ev) => window.addEventListener(ev, done, { capture: true, passive: true }));
+})();
 window.addEventListener("popstate", () => {
   if (skipPops > 0) {
     skipPops--;
