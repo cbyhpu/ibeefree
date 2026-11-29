@@ -517,16 +517,18 @@
   /* مؤشرا تحديد النص */
   .shandle { position: fixed; z-index: 129; width: 0; height: 0; display: none; --hc: #2DE2E6; }
   .shandle.p1 { --hc: #FF5CC8; }   /* لونان مختلفان عن أصفر التحديد وعن بعضهما */
-  .shandle .sbar { position: absolute; left: -2px; top: 0; width: 4px; height: var(--bh); background: var(--hc); border-radius: 2px; box-shadow: 0 0 8px var(--hc); pointer-events: none; }
+  .shandle .sbar { position: absolute; left: -2px; top: 0; width: 4px; height: var(--bh); background: var(--hc); border-radius: 2px; box-shadow: 0 0 8px var(--hc); touch-action: none; }
+  .shandle .sbar::after { content: ""; position: absolute; inset: 0 -12px; }
   .shandle .stt { position: absolute; width: 16px; height: 3px; background: var(--hc); border-radius: 2px; pointer-events: none; }
-  .shandle .stt.a { top: 7px; } .shandle .stt.b { top: 18px; }
-  .shandle.tr .stt { left: 2px; } .shandle.tl .stt { right: 2px; }      /* الأسنان تواجه المؤشر الآخر/النص دائماً */
+  .shandle .stt.a { top: calc(var(--tz, 0px) - 5px); } .shandle .stt.b { top: calc(var(--tz, 0px) + var(--lh, 22px) + 6px); }   /* سنّ فوق السطر وسنّ تحته بمسافة، فلا يغطيان الحروف */
+  .shandle.l .stt { left: 2px; } .shandle.r .stt { right: 2px; }
   .shandle .shx { position: absolute; top: calc(var(--bh) - 6px); width: 58px; height: 64px; display: grid; place-items: center; isolation: isolate; background: var(--hc); clip-path: var(--hx6); color: var(--hc); font-size: 11px; font-weight: 800; touch-action: none; }
   .shandle .shx::before { content: ""; position: absolute; inset: 3px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
-  .shandle.hxr .shx { left: -7px; } .shandle.hxl .shx { left: -51px; }
-  /* قلب عمودي (إصبعان على السداسيين): السداسي فوق الشريط والأسنان عند طرفه السفلي قرب النص */
-  .shandle.fv .shx { top: -58px; } .shandle.fv .stt.a { top: calc(var(--bh) - 12px); } .shandle.fv .stt.b { top: calc(var(--bh) - 23px); }
-  body.hq :is(.shandle, .twheel) * { pointer-events: none; }
+  .shandle.l .shx { left: -7px; } .shandle.r .shx { left: -51px; }
+  /* قلب عمودي: السداسي فوق الشريط (تلقائي قرب أسفل المحادثة، ويدوياً بنقرة على الشريط) */
+  /* الأسنان تواجه النص دائماً (يميناً للمؤشر الأيسر ويساراً للأيمن) ولا تنقلب أبداً */
+  .shandle.fv .shx { top: -58px; }
+  body.sdrag .shandle * { pointer-events: none; }
   /* عند تحديد نص ترجع الحروف التفاعلية إلى لون النص */
   body.hasSel .msgs .hl, body.hasSel .msgs mark.mk .hl { color: inherit !important; text-shadow: none !important; }
   /* زر إيقاف الحروف التفاعلية */
@@ -541,6 +543,7 @@
   .wpal .prow { display: flex; gap: 6px; width: 100%; justify-content: center; margin-top: 6px; }
   .wpal { position: absolute; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 8px; background: #0B1830; border: 2px solid #EBC862; border-radius: 16px; z-index: 2; }
   .wsw { width: 46px; height: 52px; padding: 0; border: 0; border-radius: 0; background: var(--c); clip-path: var(--hx6); }
+  .wsw.on { box-shadow: inset 0 0 0 4px #0B1830, inset 0 0 0 7px #fff; }
   .wsw.clr { background: #12274D; color: #EBC862; font-size: 18px; font-weight: 900; }
   body:has(.sheetbg, .overlay, .rdpop) :is(.twheel, .shandle, .wxz) { display: none !important; }
   .bubble.tgt { box-shadow: inset 0 0 0 2px rgba(235,200,98,.65); }
@@ -2042,12 +2045,14 @@ function wrapRange(mt, s, e, color) {
     if (a < b) segs.push([node, a - pos, b - pos]);
     pos += len;
   }
+  const made = [];
   for (const [n, a, b] of segs) {
     const t = a > 0 ? n.splitText(a) : n;
     if (b - a < t.nodeValue.length) t.splitText(b - a);
-    const m = document.createElement("mark"); m.className = "mk"; m.style.background = color;
-    t.parentNode.replaceChild(m, t); m.append(t);
+    const m = document.createElement("mark"); m.className = "mk"; m.style.background = color; m.dataset.c = color;
+    t.parentNode.replaceChild(m, t); m.append(t); made.push(m);
   }
+  return made;
 }
 function applyMarks(box, c) {
   box.querySelectorAll(".bubble[data-id]").forEach((b) => {
@@ -2150,18 +2155,26 @@ function mountTextWheel(env) {
     }
   };
 
-  /* --- التراجع: حرف بحرف / هذه المرحلة / الكل --- */
+  /* --- التراجع: حرف بحرف / هذه المرحلة / الكل. يُحدَّث التلوين في مكانه بلا إعادة رسم، فلا تقفز المحادثة --- */
   const chatKeys = () => Object.keys(MARKS).filter((k) => k.startsWith(env.chatId + ":"));
-  const lastMark = () => { let best = null; chatKeys().forEach((k) => MARKS[k].forEach((mk, i) => { if (!best || (mk.g || 0) >= (best.mk.g || 0)) best = { k, mk, i }; })); return best; };
+  const seqOf = (mk, i) => (mk.q && mk.q[i] != null ? mk.q[i] : i);
+  const lastMark = () => {                // آخر حرف لُوّن فعلاً عبر كل الرسائل: الأحدث مرحلة ثم الأحدث ترتيباً داخلها
+    let best = null;
+    chatKeys().forEach((k) => MARKS[k].forEach((mk, i) => {
+      const g = mk.g || 0, last = mk.o ? seqOf(mk, mk.o.length - 1) : 0;
+      if (!best || g > best.g || (g === best.g && last >= best.last)) best = { k, mk, i, g, last };
+    }));
+    return best;
+  };
   const dropMark = (b) => { MARKS[b.k].splice(b.i, 1); if (!MARKS[b.k].length) delete MARKS[b.k]; };
   const undoOp = (mode) => {
-    if (mode === "all") { const ks = chatKeys(); if (!ks.length) { say("wh_nothing"); return; } ks.forEach((k) => delete MARKS[k]); saveMarks(); env.redraw(); return; }
+    if (mode === "all") { const ks = chatKeys(); if (!ks.length) { say("wh_nothing"); return; } ks.forEach((k) => delete MARKS[k]); saveMarks(); env.remark(); return; }
     const b = lastMark();
     if (!b) { env.input.focus(); if (mode === "letter" && env.input.value) env.input.setRangeText("", env.input.value.length - 1, env.input.value.length, "end"); else document.execCommand("undo"); env.input.dispatchEvent(new Event("input")); return; }
     if (mode === "stage") { const g = b.mk.g || 0; chatKeys().forEach((k) => { MARKS[k] = MARKS[k].filter((mk) => (mk.g || 0) !== g || (!g && mk !== b.mk)); if (!MARKS[k].length) delete MARKS[k]; }); }
-    else if (b.mk.o) { b.mk.o.pop(); if (!b.mk.o.length) dropMark(b); }
+    else if (b.mk.o) { b.mk.o.pop(); if (b.mk.q) b.mk.q.pop(); if (!b.mk.o.length) dropMark(b); }
     else { b.mk.e -= 1; if (b.mk.e <= b.mk.s) dropMark(b); }
-    saveMarks(); env.redraw();
+    saveMarks(); env.remark();
   };
 
   /* --- أدوات النص: مواضع الحروف --- */
@@ -2179,58 +2192,69 @@ function mountTextWheel(env) {
   const rtlOf = (mt) => getComputedStyle(mt).direction === "rtl";
   const RTL_CH = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/, LTR_CH = /[A-Za-z]/;
 
-  /* --- التلوين الحر / بالمسطرة --- */
-  let PM = null, rulerOn = false, stroke = null;
-  const stopPaint = () => { PM = null; env.box.style.touchAction = ""; };
-  const paintSelection = (tg, color) => {
-    const m = msgOf(tg); if (!m || !tg.mt) return;
-    const pre = document.createRange(); pre.selectNodeContents(tg.mt); pre.setEnd(tg.range.startContainer, tg.range.startOffset);
-    const s = pre.toString().length, e = s + tg.range.toString().length; if (e <= s) return;
-    const o = []; for (let i = s; i < e; i++) o.push(i);
-    const k = env.chatId + ":" + m.id; (MARKS[k] = MARKS[k] || []).push({ c: color, g: Date.now(), o }); saveMarks();
-    window.getSelection().removeAllRanges(); env.redraw();
-  };
-  const startPaint = (color) => {
-    PM = { color };                       // اختيار اللون يهيّئ الماركر فقط؛ لا يُلوَّن نص ولا يتغير تحديد إلا بتمرير الإصبع
-    env.box.style.touchAction = "none"; render();
-  };
-  const clearMsgMarks = () => { const m = msgOf(target()); if (m) { delete MARKS[env.chatId + ":" + m.id]; saveMarks(); env.redraw(); } else say("wh_marker_hint"); };
-  const charHit = (x, y, lock) => {
+  /* --- التلوين الحر: يلوّن الحروف التي يمر عليها الإصبع في أي اتجاه (أفقي، عمودي، منحنى، دائرة). التمرير العكسي على ما لوّنته للتو يمسحه --- */
+  let PM = null, stroke = null;
+  const stopPaint = () => { PM = null; stroke = null; env.box.style.touchAction = ""; };
+  const clearMsgMarks = () => { const m = msgOf(target()); if (m) { delete MARKS[env.chatId + ":" + m.id]; saveMarks(); env.remark(); } else say("wh_marker_hint"); };
+  const charHit = (x, y) => {
     const c = caretAt(x, y); if (!c) return null;
-    const mt = mtOfNode(c.n); if (!mt || (lock && mt !== lock)) return null;
+    const mt = mtOfNode(c.n); if (!mt) return null;
     const off = offIn(mt, c.n, c.o), len = mt.textContent.length;
     let best = null, bd = 1e9;
-    for (const i of [off - 1, off]) {
+    for (const i of [off - 2, off - 1, off, off + 1]) {
       if (i < 0 || i >= len) continue;
       const rc = charRect(mt, i); if (!rc || y < rc.top - 4 || y > rc.bottom + 4) continue;
       const d = x < rc.left ? rc.left - x : x > rc.right ? x - rc.right : 0;
       if (d < bd) { bd = d; best = i; }
     }
-    return best == null || (!lock && bd > 18) ? null : { mt, i: best };
+    return best == null || bd > 18 ? null : { mt, i: best };
+  };
+  const markOf = (mt, i) => { const a = locate(mt, i); return a && a[0].parentElement ? a[0].parentElement.closest("mark.mk") : null; };
+  const visit = (mt, i) => {
+    let rec = stroke.by.get(mt); if (!rec) stroke.by.set(mt, rec = { set: new Set(), o: [], q: [], mks: new Map() });
+    const ord = stroke.order, n = ord.length;
+    if (rec.set.has(i)) {                                   // رجوع على الحرف السابق: مسح بالتمرير العكسي
+      if (n >= 2 && ord[n - 2].mt === mt && ord[n - 2].i === i) {
+        const last = ord.pop(), lr = stroke.by.get(last.mt); lr.set.delete(last.i);
+        const k = lr.o.lastIndexOf(last.i); if (k >= 0) { lr.o.splice(k, 1); lr.q.splice(k, 1); }
+        const m = lr.mks.get(last.i); if (m && m.isConnected) m.replaceWith(...m.childNodes); lr.mks.delete(last.i);
+      }
+      return;
+    }
+    const ex = markOf(mt, i); if (ex && ex.dataset.c === stroke.color) return;   // ملوّن بنفس اللون: لا شيء جديد
+    rec.set.add(i); rec.o.push(i); rec.q.push(stroke.n++);
+    const ms = wrapRange(mt, i, i + 1, stroke.color); if (ms[0]) rec.mks.set(i, ms[0]);
+    ord.push({ mt, i });
   };
   const paintAt = (x, y) => {
-    const hit = charHit(x, rulerOn ? stroke.y0 : y, rulerOn ? stroke.lock : null); if (!hit) return;
-    if (rulerOn && !stroke.lock) stroke.lock = hit.mt;
-    let rec = stroke.by.get(hit.mt); if (!rec) stroke.by.set(hit.mt, rec = { set: new Set(), o: [] });
-    if (rec.set.has(hit.i)) return; rec.set.add(hit.i); rec.o.push(hit.i); wrapRange(hit.mt, hit.i, hit.i + 1, stroke.color);
+    const hit = charHit(x, y); if (!hit) return;
+    const pv = stroke.prev;
+    if (pv && pv.mt === hit.mt && pv.i !== hit.i) {         // نفس السطر: نملأ الحروف بين النقطتين فلا يُقفز على حرف ضيق
+      const r1 = charRect(hit.mt, pv.i), r2 = charRect(hit.mt, hit.i);
+      if (r1 && r2 && Math.abs(r1.top - r2.top) < r2.height * 0.6) { const st = hit.i > pv.i ? 1 : -1; for (let k = pv.i + st; k !== hit.i; k += st) visit(hit.mt, k); }
+    }
+    visit(hit.mt, hit.i); stroke.prev = hit;
   };
   const onPD = (e) => {
     if (!PM || !e.isPrimary) return;
-    e.preventDefault(); closeSub(); closePal();
-    stroke = { x: e.clientX, y: e.clientY, y0: e.clientY, g: Date.now(), by: new Map(), lock: null, color: PM.color };
+    e.preventDefault();
+    stroke = { x: e.clientX, y: e.clientY, g: Date.now(), by: new Map(), order: [], n: 0, prev: null, color: PM.color };
     try { env.box.setPointerCapture(e.pointerId); } catch (_) {}
     paintAt(e.clientX, e.clientY);
   };
   const onPM = (e) => {
     if (!stroke || !e.isPrimary) return; e.preventDefault();
-    const dx = e.clientX - stroke.x, dy = e.clientY - stroke.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 5));
-    for (let i = 1; i <= n; i++) paintAt(stroke.x + dx * i / n, stroke.y + dy * i / n);
-    stroke.x = e.clientX; stroke.y = e.clientY;
+    const pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const q of (pts.length ? pts : [e])) {
+      const dx = q.clientX - stroke.x, dy = q.clientY - stroke.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
+      for (let i = 1; i <= n; i++) paintAt(stroke.x + dx * i / n, stroke.y + dy * i / n);
+      stroke.x = q.clientX; stroke.y = q.clientY;
+    }
   };
   const onPU = () => {
-    if (!stroke) return; const s = stroke; stroke = null; let any = false;
-    s.by.forEach((rec, mt) => { const b = mt.closest(".bubble"); if (!b || !b.dataset.id) return; const k = env.chatId + ":" + b.dataset.id; (MARKS[k] = MARKS[k] || []).push({ c: s.color, g: s.g, o: rec.o }); any = true; });
-    if (any) { saveMarks(); env.redraw(); }
+    if (!stroke) return; const s0 = stroke; stroke = null; let any = false;
+    s0.by.forEach((rec, mt) => { if (!rec.o.length) return; const b = mt.closest(".bubble"); if (!b || !b.dataset.id) return; const k = env.chatId + ":" + b.dataset.id; (MARKS[k] = MARKS[k] || []).push({ c: s0.color, g: s0.g, o: rec.o, q: rec.q }); any = true; });
+    if (any) { saveMarks(); env.remark(); }
   };
   const swallow = (e) => { if (PM) { e.stopPropagation(); } };
   env.box.addEventListener("pointerdown", onPD); env.box.addEventListener("pointermove", onPM);
@@ -2268,19 +2292,22 @@ function mountTextWheel(env) {
     if (anchorAngle === null) { ux = rightSide ? 1 : -1; uy = 0; dist = rs + 10 + cw / 2; }
     else { const a = anchorAngle * Math.PI / 180; ux = Math.cos(a); uy = Math.sin(a); dist = rs * Math.cos(Math.PI / 6) + 10 + cw / 2; }
     const tx = -uy, ty = ux;
-    subEl = h("div", { class: "wsub" });
+    subEl = h("div", { class: "wsub" }); if (kind === "undo") subEl.dataset.keep = "1";
     cells.forEach((cel, i) => { const off = (i - (cells.length - 1) / 2) * (cw + gap); cel.style.left = (ux * dist + tx * off) + "px"; cel.style.top = (uy * dist + ty * off) + "px"; subEl.append(cel); });
     root.append(subEl);
   };
-  /* نافذة ألوان الماركر */
+  /* نافذة ألوان الماركر: تبقى مفتوحة أثناء التلوين؛ لمس لون آخر يغيّر لون الضربات التالية فقط، و✓ تُنهي وضع الماركر */
+  const setColor = (col) => {
+    const first = !PM; PM = { color: col }; env.box.style.touchAction = "none";
+    if (first) { render(); openPal(); }
+    else if (palEl) palEl.querySelectorAll(".wsw").forEach((b) => b.classList.toggle("on", b.dataset.c === col));
+  };
   const openPal = () => {
     closeSub(); closePal();
     const el = h("div", { class: "wpal" });
-    MARK_COLORS.forEach((col) => { const b = h("button", { type: "button", class: "wsw", "aria-label": col }); b.style.setProperty("--c", col); b.addEventListener("click", () => { closePal(); startPaint(col); }); el.append(b); });
-    const mkb = (txt, on, fn) => { const b = h("button", { type: "button", class: "pbtn" + (on ? " on" : "") }, txt); b.addEventListener("click", fn); return b; };
-    const modes = [mkb(s9("wh_free"), !rulerOn, () => { rulerOn = false; modes[0].classList.add("on"); modes[1].classList.remove("on"); }), mkb(s9("wh_ruler"), rulerOn, () => { rulerOn = true; modes[1].classList.add("on"); modes[0].classList.remove("on"); })];
-    el.append(h("div", { class: "prow" }, ...modes, mkb("✕", false, () => { closePal(); clearMsgMarks(); })));
-    if (PM) el.append(h("div", { class: "prow" }, mkb("✓", false, () => { stopPaint(); render(); })));
+    MARK_COLORS.forEach((col) => { const b = h("button", { type: "button", class: "wsw" + (PM && PM.color === col ? " on" : ""), "aria-label": col }); b.dataset.c = col; b.style.setProperty("--c", col); b.addEventListener("click", () => setColor(col)); el.append(b); });
+    const mkb = (txt, fn) => { const b = h("button", { type: "button", class: "pbtn" }, txt); b.addEventListener("click", fn); return b; };
+    el.append(h("div", { class: "prow" }, mkb("✕", () => clearMsgMarks()), ...(PM ? [mkb("✓", () => { stopPaint(); render(); })] : [])));
     root.append(el); palEl = el;
     const [cx, cy] = clampPos(), pw = 4 * 50 + 20, half = (H / 2) * W.s;
     el.style.width = pw + "px"; el.style.left = (clamp(cx - pw / 2, 4, window.innerWidth - pw - 4) - cx) + "px";
@@ -2312,11 +2339,12 @@ function mountTextWheel(env) {
   const runAct = (act, g) => {
     g.classList.add("on"); setTimeout(() => g.classList.remove("on"), 220);
     if (act === "translate" || act === "undo") sub(act, ANGLE[act]);
-    else if (act === "marker") openPal();
+    else if (act === "marker") { if (PM && palEl) { stopPaint(); render(); } else openPal(); }   // نقرة ثانية على القطاع تُنهي وضع الماركر
     else if (act === "hive") sub("hive", null);
-    else { closeSub(); closePal(); ACTIONS[act](); }
+    else { if (PM) { stopPaint(); render(); } closeSub(); closePal(); ACTIONS[act](); }
   };
   const render = () => {
+    if (PM && (!W.open || W.hidden)) stopPaint();               // إغلاق العجلة يُنهي وضع الماركر فيعود التحديد طبيعياً
     closeSub(); closePal(); root.replaceChildren();
     root.style.display = W.hidden ? "none" : "";
     root.classList.toggle("open", !!W.open);
@@ -2346,7 +2374,7 @@ function mountTextWheel(env) {
     if (e.target.closest && e.target.closest(".wsub, .wpal")) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { root.setPointerCapture(e.pointerId); } catch (_) {}
-    if (ptrs.size === 1) { const [cx, cy] = clampPos(); drag = { dx: cx - e.clientX, dy: cy - e.clientY, sx: e.clientX, sy: e.clientY, moved: false, tgt: e.target }; closeSub(); closePal(); }
+    if (ptrs.size === 1) { const [cx, cy] = clampPos(); drag = { dx: cx - e.clientX, dy: cy - e.clientY, sx: e.clientX, sy: e.clientY, moved: false, tgt: e.target }; closeSub(); if (!PM) closePal(); }   // لمس العجلة لا يغلق لوحة الماركر أثناء التلوين
     else if (ptrs.size === 2 && W.open) { drag = null; pinch = { d0: dist2(), s0: W.s }; }
   });
   root.addEventListener("pointermove", (e) => {
@@ -2369,89 +2397,81 @@ function mountTextWheel(env) {
   const recall = () => { if (W.hidden) { W.hidden = false; render(); } };   // استدعاء من أي مكان في المحادثة
   env.box.addEventListener("click", recall, true); env.box.addEventListener("contextmenu", recall, true);
 
-  /* --- مؤشرا تحديد النص: لكلٍّ هويته الثابتة (يسار سماوي / يمين وردي)، ولا يتحرك أيٌّ منهما إلا من سداسيّه --- */
+  /* --- مؤشرا تحديد النص (يمين / يسار) --- */
   const mkH = (side) => { const d = h("div", { class: "shandle " + side }, h("i", { class: "sbar" }), h("i", { class: "stt a" }), h("i", { class: "stt b" }), h("b", { class: "shx" }, h("span", {}, ""))); document.body.append(d); return d; };
-  const hl = mkH("l"), hr = mkH("r"), HH = [hl, hr];
-  hl.querySelector(".shx span").textContent = s9("wh_left"); hr.querySelector(".shx span").textContent = s9("wh_right");
+  const hl = mkH("l"), hr = mkH("r");
   const selInfo = () => {
     const sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     const rg = sel.getRangeAt(0), mt = mtOfNode(rg.commonAncestorContainer); if (!mt) return null;
     const pre = document.createRange(); pre.selectNodeContents(mt); pre.setEnd(rg.startContainer, rg.startOffset);
     const S = pre.toString().length; return { mt, S, E: S + rg.toString().length, rg };
   };
-  /* موضع الحدّ على الشاشة من هندسة الحروف نفسها (لا من نوع الحرف): تُحذف قفزات الحافة عند المسافات والأرقام */
-  const caretPt = (mt, off, isEnd) => {
-    const len = mt.textContent.length; if (!len) return null;
-    const ci = clamp(isEnd ? off - 1 : off, 0, len - 1), rc = charRect(mt, ci); if (!rc) return null;
-    const near = (i) => (i >= 0 && i < len ? charRect(mt, i) : null), a1 = near(ci + 1), b1 = near(ci - 1);
-    const sameLine = (q) => q && q.width > 0 && Math.abs(q.top - rc.top) < rc.height * 0.5;
-    let rtl = rtlOf(mt);
-    if (sameLine(a1) && Math.abs(a1.left - rc.left) > 0.5) rtl = a1.left < rc.left; else if (sameLine(b1) && Math.abs(b1.left - rc.left) > 0.5) rtl = b1.left > rc.left;
-    return { x: (!isEnd) === rtl ? rc.right : rc.left, top: rc.top, bottom: rc.bottom, y: (rc.top + rc.bottom) / 2 };
+  const setSel = (mt, a, b) => {
+    const lo = Math.min(a, b), hi = Math.max(a, b), p = locate(mt, lo), q = locate(mt, Math.max(lo, hi - 1)); if (!p || !q) return;
+    const rg = document.createRange(); rg.setStart(p[0], p[1]); rg.setEnd(q[0], q[1] + 1);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
   };
-  const caretHit = (x, y) => { document.body.classList.add("hq"); const c = caretAt(x, y); document.body.classList.remove("hq"); return c; };
+  const edgePt = (mt, i, which) => {
+    const idx = which === "S" ? i : i - 1, rc = charRect(mt, idx); if (!rc) return null;
+    const ch = mt.textContent[idx], rtl = RTL_CH.test(ch) ? true : LTR_CH.test(ch) ? false : rtlOf(mt);
+    return { x: (which === "S") === rtl ? rc.right : rc.left, y: (rc.top + rc.bottom) / 2, top: rc.top, bottom: rc.bottom, rtl };
+  };
   const hideH = () => { hl.style.display = "none"; hr.style.display = "none"; };
   let hRaf = 0;
-  /* pin.off[0] لمؤشر اليسار و pin.off[1] لمؤشر اليمين: يمكن أن يعبر أحدهما الآخر فتبقى هويتاهما */
-  const pin = { mt: null, off: [0, 0], rg: null };
-  const isEndOf = (i) => pin.off[i] === Math.max(pin.off[0], pin.off[1]);
-  const applyPin = () => {
-    const lo = Math.min(pin.off[0], pin.off[1]), hi = Math.max(pin.off[0], pin.off[1]), p = locate(pin.mt, lo), q = locate(pin.mt, Math.max(lo, hi - 1)); if (!p || !q) return;
-    const rg = document.createRange(); rg.setStart(p[0], p[1]); rg.setEnd(q[0], q[1] + 1);
-    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg); pin.rg = rg.cloneRange();
-  };
-  const sideOf = [null, null];
+  /* كل مؤشر يحمل موضعه الخاص (pin.off): مستقلان، يمكن عبور أحدهما الآخر (فيتبدّل دورا البداية والنهاية ويقلبان تلقائياً) */
+  const pin = { mt: null, off: [0, 0] };
+  const pinLo = () => Math.min(pin.off[0], pin.off[1]);
   const placeH = () => {
     hRaf = 0;
     const si = W.hidden || stroke ? null : selInfo(); if (!si) { hideH(); return; }
-    const r0 = si.rg, own = pin.mt === si.mt && pin.rg && r0.startContainer === pin.rg.startContainer && r0.startOffset === pin.rg.startOffset && r0.endContainer === pin.rg.endContainer && r0.endOffset === pin.rg.endOffset;
-    if (!own) { pin.mt = si.mt; pin.off = rtlOf(si.mt) ? [si.E, si.S] : [si.S, si.E]; pin.rg = r0.cloneRange(); sideOf[0] = sideOf[1] = null; }   // تحديد جديد من خارج المؤشرين
-    const pts = [caretPt(si.mt, pin.off[0], isEndOf(0)), caretPt(si.mt, pin.off[1], isEndOf(1))];
-    if (!pts[0] || !pts[1]) { hideH(); return; }
-    const bb = env.box.getBoundingClientRect(), vw = window.innerWidth, ext = 36, up = W.fv === true;   // القلب فوق/تحت بإيماءة الإصبعين فقط، بلا قلب تلقائي
-    if (pts.every((p) => p.bottom < bb.top || p.top > bb.bottom)) { hideH(); return; }
-    HH.forEach((d, i) => {
-      const p = pts[i], o = pts[1 - i], dx = o.x - p.x;
-      const side = Math.abs(dx) < 14 && sideOf[i] ? sideOf[i] : (dx >= 0 ? "l" : "r"); sideOf[i] = side;                    // الأسنان دائماً نحو المؤشر الآخر
-      const close = Math.abs(dx) < 72 && Math.abs(o.y - p.y) < 64, lean = close ? (i === 0 ? "hxl" : "hxr") : (side === "l" ? "hxr" : "hxl");   // إن تقاربا يبتعد السداسيان عن بعضهما
-      const bh = Math.max(24, p.bottom - p.top + 4) + ext;
-      d.className = "shandle p" + i + " " + (side === "l" ? "tr" : "tl") + " " + lean + (up ? " fv" : "");
-      d.style.display = "block"; d.style.left = clamp(p.x, 6, vw - 6) + "px"; d.style.top = (up ? p.top - 2 - ext : p.top - 2) + "px"; d.style.setProperty("--bh", bh + "px");
+    if (pin.mt !== si.mt || pinLo() !== si.S || Math.max(pin.off[0], pin.off[1]) !== si.E) { pin.mt = si.mt; pin.off = [si.S, si.E]; }   // تحديد جديد من خارج المؤشرين
+    const bb = env.box.getBoundingClientRect(), vw = window.innerWidth, pts = [];
+    for (let i = 0; i < 2; i++) {
+      const start = pin.off[i] === pinLo(), p = edgePt(si.mt, pin.off[i], start ? "S" : "E");
+      if (!p) { hideH(); return; }
+      pts.push({ start, p });
+    }
+    if (pts.every(({ p }) => p.bottom < bb.top || p.top > bb.bottom)) { hideH(); return; }
+    const ext = 36;                                                   // تطويل الذراع العمودي ليبتعد السداسي عن النص
+    [hl, hr].forEach((d, i) => {
+      const { start, p } = pts[i], side = start ? (p.rtl ? "r" : "l") : (p.rtl ? "l" : "r"), bh = Math.max(24, p.bottom - p.top + 4) + ext;
+      const downOK = p.top - 2 + bh + 58 <= Math.min(bb.bottom, window.innerHeight - 8), upOK = p.top - 2 - ext - 58 >= bb.top - 4;
+      const up = W.fv === true ? (upOK || !downOK) : (W.fv === false ? (!downOK && upOK) : !downOK);   // W.fv: غير محدد = تلقائي، true = فوق، false = تحت
+      d.className = "shandle p" + i + " " + side + (up ? " fv" : "");
+      d.style.display = "block"; d.style.left = clamp(p.x + (side === "l" ? -5 : 5), 6, vw - 6) + "px"; d.style.top = (up ? p.top - 2 - ext : p.top - 2) + "px"; d.style.setProperty("--bh", bh + "px"); d.style.setProperty("--lh", (p.bottom - p.top) + "px"); d.style.setProperty("--tz", (up ? ext : 0) + "px");
+      d.querySelector(".shx span").textContent = s9(side === "l" ? "wh_left" : "wh_right");
     });
   };
   const schedH = () => { if (!hRaf) hRaf = requestAnimationFrame(placeH); };
-  /* إصبع على سداسي واحد: سحب حر لحدّ التحديد. إصبعان (على السداسيين معاً) مع تحريكهما لأعلى/لأسفل: يقلبان السداسيين فوق/تحت */
-  const act = [null, null]; let gest = null, snap = null;
-  HH.forEach((d, idx) => {
+  /* إصبعان (واحد على كل مؤشر) مع تحريك للأسفل أو للأعلى: يقلبان السداسيين تحت/فوق. إصبع واحد: سحب حر لحافة التحديد */
+  const act = [null, null]; let gest = null;
+  [[hl, 0], [hr, 1]].forEach(([d, idx]) => {
     d.addEventListener("pointerdown", (e) => {
-      if (!(e.target.closest && e.target.closest(".shx"))) return;      // السداسي وحده هو المقبض
+      if (!(e.target.closest && e.target.closest(".shx, .sbar"))) return;
       const si = selInfo(); if (!si || pin.mt !== si.mt) return;
-      const pt = caretPt(si.mt, pin.off[idx], isEndOf(idx)); if (!pt) return;
+      const pt = edgePt(si.mt, pin.off[idx], pin.off[idx] === pinLo() ? "S" : "E"); if (!pt) return;
       e.preventDefault(); e.stopPropagation();
-      if (!act[1 - idx]) snap = pin.off.slice();
       act[idx] = { mt: si.mt, px: e.clientX, py: e.clientY, cy: e.clientY, x0: pt.x, y0: pt.y, moved: false, two: false };
-      if (act[0] && act[1]) {
-        act[0].two = act[1].two = true; gest = { y: (act[0].cy + act[1].cy) / 2, done: false };
-        if (snap) { pin.off = snap.slice(); applyPin(); schedH(); }      // تُلغى أي حركة صغيرة سبقت لمس الإصبع الثاني
-      }
-      HH[0].style.zIndex = idx === 0 ? "129" : "128"; HH[1].style.zIndex = idx === 1 ? "129" : "128";
+      if (act[0] && act[1]) { act[0].two = act[1].two = true; gest = { y: (act[0].cy + act[1].cy) / 2, done: false }; }
+      hl.style.zIndex = idx === 0 ? "129" : "128"; hr.style.zIndex = idx === 1 ? "129" : "128";   // المؤشر الممسوك فوق الآخر
       try { d.setPointerCapture(e.pointerId); } catch (_) {}
+      document.body.classList.add("sdrag");
     });
     d.addEventListener("pointermove", (e) => {
       const st = act[idx]; if (!st) return; e.preventDefault(); st.cy = e.clientY;
       if (st.two) {
-        if (gest && !gest.done) { const dy = (act[0].cy + act[1].cy) / 2 - gest.y; if (Math.abs(dy) > 24) { gest.done = true; W.fv = dy < 0; saveW(); placeH(); } }
+        if (gest && !gest.done) { const dy = (act[0].cy + act[1].cy) / 2 - gest.y; if (Math.abs(dy) > 28) { gest.done = true; W.fv = dy < 0; saveW(); placeH(); } }
         return;
       }
-      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 10) st.moved = true;
+      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 6) st.moved = true;
       if (!st.moved) return;
-      const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretHit(tx, ty);
+      const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretAt(tx, ty);
       let off = null;
       if (c && mtOfNode(c.n) === st.mt) off = offIn(st.mt, c.n, c.o); else if (ty < mr.top) off = 0; else if (ty > mr.bottom) off = st.mt.textContent.length;
       if (off == null || off === pin.off[idx] || off === pin.off[1 - idx]) return;
-      pin.off[idx] = off; applyPin(); schedH();
+      pin.off[idx] = off; setSel(st.mt, pin.off[0], pin.off[1]);
     });
-    const end = () => { act[idx] = null; if (!act[0] && !act[1]) { gest = null; snap = null; } };
+    const end = () => { act[idx] = null; gest = null; if (!act[0] && !act[1]) document.body.classList.remove("sdrag"); };
     d.addEventListener("pointerup", end); d.addEventListener("pointercancel", end);
   });
 
@@ -2464,7 +2484,7 @@ function mountTextWheel(env) {
     if (has && W.hidden) { W.hidden = false; render(); }    // تحديد نص يستدعي العجلة
     if (sel && !sel.isCollapsed && env.box.contains(sel.anchorNode)) { root.classList.add("fade"); clearTimeout(fadeT); fadeT = setTimeout(() => root.classList.remove("fade"), 800); }
   };
-  const onDocDown = (e) => { if ((subEl || palEl) && !root.contains(e.target)) { closeSub(); closePal(); } };
+  const onDocDown = (e) => { if (root.contains(e.target)) return; if (subEl && !subEl.dataset.keep) closeSub(); if (palEl && !PM) closePal(); };   // التراجع والماركر يبقيان مفتوحين (تمرير المحادثة لا يغلقهما)
   const onResize = () => { clampPos(); schedH(); };
   const alive = () => env.box.isConnected && !!curChat;
   const guard = () => { if (!alive() && wheelCleanup) wheelCleanup(); else schedH(); };
@@ -2481,7 +2501,7 @@ function mountTextWheel(env) {
     env.box.removeEventListener("scroll", schedH); env.box.removeEventListener("pointerdown", onPD); env.box.removeEventListener("pointermove", onPM);
     env.box.removeEventListener("pointerup", onPU); env.box.removeEventListener("pointercancel", onPU); env.box.removeEventListener("click", swallow, true);
     env.box.removeEventListener("click", recall, true); env.box.removeEventListener("contextmenu", recall, true);
-    stopPaint(); clearInterval(guardT); clearTimeout(fadeT); clearTimeout(autoT); document.body.classList.remove("sdrag", "hq", "hasSel");
+    stopPaint(); clearInterval(guardT); clearTimeout(fadeT); clearTimeout(autoT); document.body.classList.remove("sdrag", "hasSel");
     [root, xz, hl, hr].forEach((n) => n.remove()); wheelCleanup = null;
   };
 }
@@ -3307,7 +3327,8 @@ function openChat(c, push = true) {
   });
   const hlDown = (e) => { if (!box.isConnected) { document.removeEventListener("pointerdown", hlDown, true); hideHlBtn(); return; } if (hlBtn && !hlBtn.contains(e.target)) hideHlBtn(); };
   document.addEventListener("pointerdown", hlDown, true);
-  const wenv = { box, c, chatId: c.chatId, input, getItems: () => items, getLast: () => (lastId ? box.querySelector('.bubble[data-id="' + lastId + '"]') : null), startSel, redraw: () => draw() };
+  const wenv = { box, c, chatId: c.chatId, input, getItems: () => items, getLast: () => (lastId ? box.querySelector('.bubble[data-id="' + lastId + '"]') : null), startSel, redraw: () => draw(),
+    remark: () => { box.querySelectorAll("mark.mk").forEach((m) => m.replaceWith(...m.childNodes)); box.querySelectorAll(".mt").forEach((n) => n.normalize()); applyMarks(box, c); } };   // يعيد تلوين الماركر في مكانه بلا إعادة رسم ولا قفز تمرير
   wheelRemount = () => { if (wheelCleanup) wheelCleanup(); if (selToolCleanup) selToolCleanup(); if (CV.wheel) mountTextWheel(wenv); else mountSelTool({ box, c, getItems: () => items, startSel }); };
   wheelRemount();
   // أثناء التحديد: النقر يبدّل التحديد بدل فتح الصور والأزرار
