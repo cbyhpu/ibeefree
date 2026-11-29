@@ -2436,7 +2436,8 @@ function mountTextWheel(env) {
     [hl, hr].forEach((d, i) => {
       const { start, p } = pts[i], side = start ? (p.rtl ? "r" : "l") : (p.rtl ? "l" : "r"), bh = Math.max(24, p.bottom - p.top + 4) + ext;
       const downOK = p.top - 2 + bh + 58 <= Math.min(bb.bottom, window.innerHeight - 8), upOK = p.top - 2 - ext - 58 >= bb.top - 4;
-      const up = W.fv === true ? (upOK || !downOK) : (W.fv === false ? (!downOK && upOK) : !downOK);   // W.fv: غير محدد = تلقائي، true = فوق، false = تحت
+      const downVis = p.top - 2 + bh + 58 <= window.innerHeight - 8, upVis = p.top - 2 - ext - 58 >= 0;
+      const up = W.fv === true ? (upVis || !downVis) : (W.fv === false ? (!downVis && upVis) : !downOK);   // W.fv: غير محدد = تلقائي، true = فوق، false = تحت (يُحترم ما دام السداسي ظاهراً على الشاشة)
       d.className = "shandle p" + i + " " + side + (up ? " fv" : "");
       d.style.display = "block"; d.style.left = clamp(p.x + (side === "l" ? -5 : 5), 6, vw - 6) + "px"; d.style.top = (up ? p.top - 2 - ext : p.top - 2) + "px"; d.style.setProperty("--bh", bh + "px"); d.style.setProperty("--lh", (p.bottom - p.top) + "px"); d.style.setProperty("--tz", (up ? ext : 0) + "px");
       d.querySelector(".shx span").textContent = s9(side === "l" ? "wh_left" : "wh_right");
@@ -2455,15 +2456,17 @@ function mountTextWheel(env) {
       if (act[0] && act[1]) { act[0].two = act[1].two = true; gest = { y: (act[0].cy + act[1].cy) / 2, done: false }; }
       hl.style.zIndex = idx === 0 ? "129" : "128"; hr.style.zIndex = idx === 1 ? "129" : "128";   // المؤشر الممسوك فوق الآخر
       try { d.setPointerCapture(e.pointerId); } catch (_) {}
-      document.body.classList.add("sdrag");
     });
     d.addEventListener("pointermove", (e) => {
       const st = act[idx]; if (!st) return; e.preventDefault(); st.cy = e.clientY;
       if (st.two) {
-        if (gest && !gest.done) { const dy = (act[0].cy + act[1].cy) / 2 - gest.y; if (Math.abs(dy) > 28) { gest.done = true; W.fv = dy < 0; saveW(); placeH(); } }
+        if (gest && act[0] && act[1]) {
+          const avg = (act[0].cy + act[1].cy) / 2, dy = avg - gest.y;
+          if (Math.abs(dy) > 20) { const goUp = dy < 0; gest.y = avg; if (W.fv !== goUp) { W.fv = goUp; saveW(); placeH(); } }   // للأعلى = السداسيان فوق، للأسفل = تحت
+        }
         return;
       }
-      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 6) st.moved = true;
+      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 6) { st.moved = true; document.body.classList.add("sdrag"); }
       if (!st.moved) return;
       const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretAt(tx, ty);
       let off = null;
