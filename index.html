@@ -517,18 +517,16 @@
   /* مؤشرا تحديد النص */
   .shandle { position: fixed; z-index: 129; width: 0; height: 0; display: none; --hc: #2DE2E6; }
   .shandle.p1 { --hc: #FF5CC8; }   /* لونان مختلفان عن أصفر التحديد وعن بعضهما */
-  .shandle .sbar { position: absolute; left: -2px; top: 0; width: 4px; height: var(--bh); background: var(--hc); border-radius: 2px; box-shadow: 0 0 8px var(--hc); touch-action: none; }
-  .shandle .sbar::after { content: ""; position: absolute; inset: 0 -12px; }
+  .shandle .sbar { position: absolute; left: -2px; top: 0; width: 4px; height: var(--bh); background: var(--hc); border-radius: 2px; box-shadow: 0 0 8px var(--hc); pointer-events: none; }
   .shandle .stt { position: absolute; width: 16px; height: 3px; background: var(--hc); border-radius: 2px; pointer-events: none; }
   .shandle .stt.a { top: 7px; } .shandle .stt.b { top: 18px; }
-  .shandle.l .stt { left: 2px; } .shandle.r .stt { right: 2px; }
+  .shandle.tr .stt { left: 2px; } .shandle.tl .stt { right: 2px; }      /* الأسنان تواجه المؤشر الآخر/النص دائماً */
   .shandle .shx { position: absolute; top: calc(var(--bh) - 6px); width: 58px; height: 64px; display: grid; place-items: center; isolation: isolate; background: var(--hc); clip-path: var(--hx6); color: var(--hc); font-size: 11px; font-weight: 800; touch-action: none; }
   .shandle .shx::before { content: ""; position: absolute; inset: 3px; background: #0B1830; clip-path: var(--hx6); z-index: -1; }
-  .shandle.l .shx { left: -7px; } .shandle.r .shx { left: -51px; }
-  /* قلب عمودي: السداسي فوق الشريط (تلقائي قرب أسفل المحادثة، ويدوياً بنقرة على الشريط) */
-  /* الأسنان تواجه النص دائماً (يميناً للمؤشر الأيسر ويساراً للأيمن) ولا تنقلب أبداً */
-  .shandle.fv .shx { top: -58px; } .shandle.fv .stt.a { top: auto; bottom: 7px; } .shandle.fv .stt.b { top: auto; bottom: 18px; }
-  body.sdrag .shandle * { pointer-events: none; }
+  .shandle.hxr .shx { left: -7px; } .shandle.hxl .shx { left: -51px; }
+  /* قلب عمودي (إصبعان على السداسيين): السداسي فوق الشريط والأسنان عند طرفه السفلي قرب النص */
+  .shandle.fv .shx { top: -58px; } .shandle.fv .stt.a { top: calc(var(--bh) - 12px); } .shandle.fv .stt.b { top: calc(var(--bh) - 23px); }
+  body.hq :is(.shandle, .twheel) * { pointer-events: none; }
   /* عند تحديد نص ترجع الحروف التفاعلية إلى لون النص */
   body.hasSel .msgs .hl, body.hasSel .msgs mark.mk .hl { color: inherit !important; text-shadow: none !important; }
   /* زر إيقاف الحروف التفاعلية */
@@ -2371,81 +2369,89 @@ function mountTextWheel(env) {
   const recall = () => { if (W.hidden) { W.hidden = false; render(); } };   // استدعاء من أي مكان في المحادثة
   env.box.addEventListener("click", recall, true); env.box.addEventListener("contextmenu", recall, true);
 
-  /* --- مؤشرا تحديد النص (يمين / يسار) --- */
+  /* --- مؤشرا تحديد النص: لكلٍّ هويته الثابتة (يسار سماوي / يمين وردي)، ولا يتحرك أيٌّ منهما إلا من سداسيّه --- */
   const mkH = (side) => { const d = h("div", { class: "shandle " + side }, h("i", { class: "sbar" }), h("i", { class: "stt a" }), h("i", { class: "stt b" }), h("b", { class: "shx" }, h("span", {}, ""))); document.body.append(d); return d; };
-  const hl = mkH("l"), hr = mkH("r");
+  const hl = mkH("l"), hr = mkH("r"), HH = [hl, hr];
+  hl.querySelector(".shx span").textContent = s9("wh_left"); hr.querySelector(".shx span").textContent = s9("wh_right");
   const selInfo = () => {
     const sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
     const rg = sel.getRangeAt(0), mt = mtOfNode(rg.commonAncestorContainer); if (!mt) return null;
     const pre = document.createRange(); pre.selectNodeContents(mt); pre.setEnd(rg.startContainer, rg.startOffset);
     const S = pre.toString().length; return { mt, S, E: S + rg.toString().length, rg };
   };
-  const setSel = (mt, a, b) => {
-    const lo = Math.min(a, b), hi = Math.max(a, b), p = locate(mt, lo), q = locate(mt, Math.max(lo, hi - 1)); if (!p || !q) return;
-    const rg = document.createRange(); rg.setStart(p[0], p[1]); rg.setEnd(q[0], q[1] + 1);
-    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg);
+  /* موضع الحدّ على الشاشة من هندسة الحروف نفسها (لا من نوع الحرف): تُحذف قفزات الحافة عند المسافات والأرقام */
+  const caretPt = (mt, off, isEnd) => {
+    const len = mt.textContent.length; if (!len) return null;
+    const ci = clamp(isEnd ? off - 1 : off, 0, len - 1), rc = charRect(mt, ci); if (!rc) return null;
+    const near = (i) => (i >= 0 && i < len ? charRect(mt, i) : null), a1 = near(ci + 1), b1 = near(ci - 1);
+    const sameLine = (q) => q && q.width > 0 && Math.abs(q.top - rc.top) < rc.height * 0.5;
+    let rtl = rtlOf(mt);
+    if (sameLine(a1) && Math.abs(a1.left - rc.left) > 0.5) rtl = a1.left < rc.left; else if (sameLine(b1) && Math.abs(b1.left - rc.left) > 0.5) rtl = b1.left > rc.left;
+    return { x: (!isEnd) === rtl ? rc.right : rc.left, top: rc.top, bottom: rc.bottom, y: (rc.top + rc.bottom) / 2 };
   };
-  const edgePt = (mt, i, which) => {
-    const idx = which === "S" ? i : i - 1, rc = charRect(mt, idx); if (!rc) return null;
-    const ch = mt.textContent[idx], rtl = RTL_CH.test(ch) ? true : LTR_CH.test(ch) ? false : rtlOf(mt);
-    return { x: (which === "S") === rtl ? rc.right : rc.left, y: (rc.top + rc.bottom) / 2, top: rc.top, bottom: rc.bottom, rtl };
-  };
+  const caretHit = (x, y) => { document.body.classList.add("hq"); const c = caretAt(x, y); document.body.classList.remove("hq"); return c; };
   const hideH = () => { hl.style.display = "none"; hr.style.display = "none"; };
   let hRaf = 0;
-  /* كل مؤشر يحمل موضعه الخاص (pin.off): مستقلان، يمكن عبور أحدهما الآخر (فيتبدّل دورا البداية والنهاية ويقلبان تلقائياً) */
-  const pin = { mt: null, off: [0, 0] };
-  const pinLo = () => Math.min(pin.off[0], pin.off[1]);
+  /* pin.off[0] لمؤشر اليسار و pin.off[1] لمؤشر اليمين: يمكن أن يعبر أحدهما الآخر فتبقى هويتاهما */
+  const pin = { mt: null, off: [0, 0], rg: null };
+  const isEndOf = (i) => pin.off[i] === Math.max(pin.off[0], pin.off[1]);
+  const applyPin = () => {
+    const lo = Math.min(pin.off[0], pin.off[1]), hi = Math.max(pin.off[0], pin.off[1]), p = locate(pin.mt, lo), q = locate(pin.mt, Math.max(lo, hi - 1)); if (!p || !q) return;
+    const rg = document.createRange(); rg.setStart(p[0], p[1]); rg.setEnd(q[0], q[1] + 1);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg); pin.rg = rg.cloneRange();
+  };
+  const sideOf = [null, null];
   const placeH = () => {
     hRaf = 0;
     const si = W.hidden || stroke ? null : selInfo(); if (!si) { hideH(); return; }
-    if (pin.mt !== si.mt || pinLo() !== si.S || Math.max(pin.off[0], pin.off[1]) !== si.E) { pin.mt = si.mt; pin.off = [si.S, si.E]; }   // تحديد جديد من خارج المؤشرين
-    const bb = env.box.getBoundingClientRect(), vw = window.innerWidth, pts = [];
-    for (let i = 0; i < 2; i++) {
-      const start = pin.off[i] === pinLo(), p = edgePt(si.mt, pin.off[i], start ? "S" : "E");
-      if (!p) { hideH(); return; }
-      pts.push({ start, p });
-    }
-    if (pts.every(({ p }) => p.bottom < bb.top || p.top > bb.bottom)) { hideH(); return; }
-    const ext = 36;                                                   // تطويل الذراع العمودي ليبتعد السداسي عن النص
-    [hl, hr].forEach((d, i) => {
-      const { start, p } = pts[i], side = start ? (p.rtl ? "r" : "l") : (p.rtl ? "l" : "r"), bh = Math.max(24, p.bottom - p.top + 4) + ext;
-      const downOK = p.top - 2 + bh + 58 <= Math.min(bb.bottom, window.innerHeight - 8), upOK = p.top - 2 - ext - 58 >= bb.top - 4;
-      const up = W.fv === true ? (upOK || !downOK) : (W.fv === false ? (!downOK && upOK) : !downOK);   // W.fv: غير محدد = تلقائي، true = فوق، false = تحت
-      d.className = "shandle p" + i + " " + side + (up ? " fv" : "");
-      d.style.display = "block"; d.style.left = clamp(p.x + (side === "l" ? -5 : 5), 6, vw - 6) + "px"; d.style.top = (up ? p.top - 2 - ext : p.top - 2) + "px"; d.style.setProperty("--bh", bh + "px");
-      d.querySelector(".shx span").textContent = s9(side === "l" ? "wh_left" : "wh_right");
+    const r0 = si.rg, own = pin.mt === si.mt && pin.rg && r0.startContainer === pin.rg.startContainer && r0.startOffset === pin.rg.startOffset && r0.endContainer === pin.rg.endContainer && r0.endOffset === pin.rg.endOffset;
+    if (!own) { pin.mt = si.mt; pin.off = rtlOf(si.mt) ? [si.E, si.S] : [si.S, si.E]; pin.rg = r0.cloneRange(); sideOf[0] = sideOf[1] = null; }   // تحديد جديد من خارج المؤشرين
+    const pts = [caretPt(si.mt, pin.off[0], isEndOf(0)), caretPt(si.mt, pin.off[1], isEndOf(1))];
+    if (!pts[0] || !pts[1]) { hideH(); return; }
+    const bb = env.box.getBoundingClientRect(), vw = window.innerWidth, ext = 36, up = W.fv === true;   // القلب فوق/تحت بإيماءة الإصبعين فقط، بلا قلب تلقائي
+    if (pts.every((p) => p.bottom < bb.top || p.top > bb.bottom)) { hideH(); return; }
+    HH.forEach((d, i) => {
+      const p = pts[i], o = pts[1 - i], dx = o.x - p.x;
+      const side = Math.abs(dx) < 14 && sideOf[i] ? sideOf[i] : (dx >= 0 ? "l" : "r"); sideOf[i] = side;                    // الأسنان دائماً نحو المؤشر الآخر
+      const close = Math.abs(dx) < 72 && Math.abs(o.y - p.y) < 64, lean = close ? (i === 0 ? "hxl" : "hxr") : (side === "l" ? "hxr" : "hxl");   // إن تقاربا يبتعد السداسيان عن بعضهما
+      const bh = Math.max(24, p.bottom - p.top + 4) + ext;
+      d.className = "shandle p" + i + " " + (side === "l" ? "tr" : "tl") + " " + lean + (up ? " fv" : "");
+      d.style.display = "block"; d.style.left = clamp(p.x, 6, vw - 6) + "px"; d.style.top = (up ? p.top - 2 - ext : p.top - 2) + "px"; d.style.setProperty("--bh", bh + "px");
     });
   };
   const schedH = () => { if (!hRaf) hRaf = requestAnimationFrame(placeH); };
-  /* إصبعان (واحد على كل مؤشر) مع تحريك للأسفل أو للأعلى: يقلبان السداسيين تحت/فوق. إصبع واحد: سحب حر لحافة التحديد */
-  const act = [null, null]; let gest = null;
-  [[hl, 0], [hr, 1]].forEach(([d, idx]) => {
+  /* إصبع على سداسي واحد: سحب حر لحدّ التحديد. إصبعان (على السداسيين معاً) مع تحريكهما لأعلى/لأسفل: يقلبان السداسيين فوق/تحت */
+  const act = [null, null]; let gest = null, snap = null;
+  HH.forEach((d, idx) => {
     d.addEventListener("pointerdown", (e) => {
-      if (!(e.target.closest && e.target.closest(".shx, .sbar"))) return;
+      if (!(e.target.closest && e.target.closest(".shx"))) return;      // السداسي وحده هو المقبض
       const si = selInfo(); if (!si || pin.mt !== si.mt) return;
-      const pt = edgePt(si.mt, pin.off[idx], pin.off[idx] === pinLo() ? "S" : "E"); if (!pt) return;
+      const pt = caretPt(si.mt, pin.off[idx], isEndOf(idx)); if (!pt) return;
       e.preventDefault(); e.stopPropagation();
+      if (!act[1 - idx]) snap = pin.off.slice();
       act[idx] = { mt: si.mt, px: e.clientX, py: e.clientY, cy: e.clientY, x0: pt.x, y0: pt.y, moved: false, two: false };
-      if (act[0] && act[1]) { act[0].two = act[1].two = true; gest = { y: (act[0].cy + act[1].cy) / 2, done: false }; }
-      hl.style.zIndex = idx === 0 ? "129" : "128"; hr.style.zIndex = idx === 1 ? "129" : "128";   // المؤشر الممسوك فوق الآخر
+      if (act[0] && act[1]) {
+        act[0].two = act[1].two = true; gest = { y: (act[0].cy + act[1].cy) / 2, done: false };
+        if (snap) { pin.off = snap.slice(); applyPin(); schedH(); }      // تُلغى أي حركة صغيرة سبقت لمس الإصبع الثاني
+      }
+      HH[0].style.zIndex = idx === 0 ? "129" : "128"; HH[1].style.zIndex = idx === 1 ? "129" : "128";
       try { d.setPointerCapture(e.pointerId); } catch (_) {}
-      document.body.classList.add("sdrag");
     });
     d.addEventListener("pointermove", (e) => {
       const st = act[idx]; if (!st) return; e.preventDefault(); st.cy = e.clientY;
       if (st.two) {
-        if (gest && !gest.done) { const dy = (act[0].cy + act[1].cy) / 2 - gest.y; if (Math.abs(dy) > 28) { gest.done = true; W.fv = dy < 0; saveW(); placeH(); } }
+        if (gest && !gest.done) { const dy = (act[0].cy + act[1].cy) / 2 - gest.y; if (Math.abs(dy) > 24) { gest.done = true; W.fv = dy < 0; saveW(); placeH(); } }
         return;
       }
-      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 6) st.moved = true;
+      if (!st.moved && Math.hypot(e.clientX - st.px, e.clientY - st.py) > 10) st.moved = true;
       if (!st.moved) return;
-      const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretAt(tx, ty);
+      const tx = st.x0 + e.clientX - st.px, ty = st.y0 + e.clientY - st.py, mr = st.mt.getBoundingClientRect(), c = caretHit(tx, ty);
       let off = null;
       if (c && mtOfNode(c.n) === st.mt) off = offIn(st.mt, c.n, c.o); else if (ty < mr.top) off = 0; else if (ty > mr.bottom) off = st.mt.textContent.length;
       if (off == null || off === pin.off[idx] || off === pin.off[1 - idx]) return;
-      pin.off[idx] = off; setSel(st.mt, pin.off[0], pin.off[1]);
+      pin.off[idx] = off; applyPin(); schedH();
     });
-    const end = () => { act[idx] = null; gest = null; if (!act[0] && !act[1]) document.body.classList.remove("sdrag"); };
+    const end = () => { act[idx] = null; if (!act[0] && !act[1]) { gest = null; snap = null; } };
     d.addEventListener("pointerup", end); d.addEventListener("pointercancel", end);
   });
 
@@ -2475,7 +2481,7 @@ function mountTextWheel(env) {
     env.box.removeEventListener("scroll", schedH); env.box.removeEventListener("pointerdown", onPD); env.box.removeEventListener("pointermove", onPM);
     env.box.removeEventListener("pointerup", onPU); env.box.removeEventListener("pointercancel", onPU); env.box.removeEventListener("click", swallow, true);
     env.box.removeEventListener("click", recall, true); env.box.removeEventListener("contextmenu", recall, true);
-    stopPaint(); clearInterval(guardT); clearTimeout(fadeT); clearTimeout(autoT); document.body.classList.remove("sdrag", "hasSel");
+    stopPaint(); clearInterval(guardT); clearTimeout(fadeT); clearTimeout(autoT); document.body.classList.remove("sdrag", "hq", "hasSel");
     [root, xz, hl, hr].forEach((n) => n.remove()); wheelCleanup = null;
   };
 }
