@@ -2780,7 +2780,7 @@ async function deriveCreds(phrase) {
    - الرسالة المشفّرة تُخزَّن في الحقل text بالصيغة e1:<nonce+cipher base64>، والرسائل القديمة بلا بادئة تُعرض كما هي. */
 const E2EE_SINCE = "2026-11-30T09:45:00+01:00";        // املأه عند الإطلاق الفعلي بتاريخ ISO، مثال: "2026-12-01T20:00:00+03:00". فارغ = يبقى التحذير القديم
 const E2EE_NOTICE_DAYS = 30;  // مدة عرض إعلان التاريخ، بعدها يُعرض سطر دائم يذكر أن التطبيق يستعمل E2EE
-const E2EE_MEDIA_SINCE = "";  // للمرحلة 2 (الصور والملفات). فارغ = تُعرض كغير مشفّرة بعد
+const E2EE_MEDIA_SINCE = "2026-11-30T10:20:00+01:00";  // للمرحلة 2 (الصور والملفات). فارغ = تُعرض كغير مشفّرة بعد
 const E2 = { sk: null, pk: null };
 let E2PEND = null;            // مفتاح مشتق ينتظر وصول المستخدم من شاشة الاستعادة
 const e2b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
@@ -2858,11 +2858,54 @@ async function e2eeSeal(c, text) {
   if (!pk) throw new Error(E2T("nofriend"));
   return e2eeEnc(text, pk);
 }
+async function e2eeKeyFor(c) {
+  if (typeof nacl === "undefined") throw new Error(E2T("nonacl"));
+  if (!E2.sk) await e2eeAsk();
+  if (!E2.sk) throw new Error(E2T("nokey"));
+  const pk = pkOf(c);
+  if (!pk) throw new Error(E2T("nofriend"));
+  return pk;
+}
+/* الوسائط (صور وملفات): نُشفّر البايتات الخام لا نصّ data: حتى لا يكبر الحجم أكثر من الثلث.
+   الصيغة: e2:<nonce+cipher>، والمحتوى المشفّر = [طول النوع][النوع][البايتات] */
+async function e2eeSealData(c, dataUrl) {
+  const pk = await e2eeKeyFor(c);
+  const mm = /^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(dataUrl);
+  if (!mm) throw new Error("bad data url");
+  const raw = mm[2] ? e2un64(mm[3]) : new TextEncoder().encode(decodeURIComponent(mm[3]));
+  const mime = new TextEncoder().encode(mm[1] || "application/octet-stream");
+  const pt = new Uint8Array(1 + mime.length + raw.length);
+  pt[0] = mime.length; pt.set(mime, 1); pt.set(raw, 1 + mime.length);
+  const n = nacl.randomBytes(24), box = nacl.box(pt, n, e2un64(pk), E2.sk);
+  const out = new Uint8Array(24 + box.length); out.set(n); out.set(box, 24);
+  return "e2:" + e2b64(out);
+}
+function e2eeDecData(str, theirPk) {
+  try {
+    const raw = e2un64(str.slice(3));
+    const pt = nacl.box.open(raw.subarray(24), raw.subarray(0, 24), e2un64(theirPk), E2.sk);
+    if (!pt) return null;
+    const ml = pt[0], mime = new TextDecoder().decode(pt.subarray(1, 1 + ml));
+    return "data:" + mime + ";base64," + e2b64(pt.subarray(1 + ml));
+  } catch (_) { return null; }
+}
 function e2eeOpen(c, m) {
-  if (m && typeof m.text === "string" && m.text.startsWith("e1:")) {
-    const pk = pkOf(c), out = (pk && E2.sk && typeof nacl !== "undefined") ? e2eeDec(m.text, pk) : null;
-    m.text = out === null ? E2T("fail") : out;
+  if (!m) return m;
+  const pk = pkOf(c), ready = !!(pk && E2.sk && typeof nacl !== "undefined");
+  let failed = false;
+  for (const k of ["text", "fileName"]) {
+    if (typeof m[k] === "string" && m[k].startsWith("e1:")) {
+      const out = ready ? e2eeDec(m[k], pk) : null;
+      if (out === null) { failed = true; m[k] = k === "text" ? E2T("fail") : ""; } else m[k] = out;
+    }
   }
+  for (const k of ["thumb", "image"]) {
+    if (typeof m[k] === "string" && m[k].startsWith("e2:")) {
+      const out = ready ? e2eeDecData(m[k], pk) : null;
+      if (out === null) { failed = true; delete m[k]; } else m[k] = out;
+    }
+  }
+  if (failed && !m.text) m.text = E2T("fail");
   return m;
 }
 function e2eeNotice() {
@@ -3202,7 +3245,8 @@ async function fullOf(m, c) {
   if (mediaCache.has(m.id)) return mediaCache.get(m.id);
   try {
     const sn = await getDoc(doc(db, "chats", c.chatId, "media", m.id));
-    const d = sn.exists() ? sn.data().data : null;
+    let d = sn.exists() ? sn.data().data : null;
+    if (typeof d === "string" && d.startsWith("e2:")) { const pk = pkOf(c); d = (pk && E2.sk && typeof nacl !== "undefined") ? e2eeDecData(d, pk) : null; }
     if (d) mediaCache.set(m.id, d);
     return d;
   } catch (_) { return null; }
@@ -3379,11 +3423,11 @@ function openChat(c, push = true) {
       if (f.type.startsWith("image/")) {
         const full = await shrinkImage(f);
         const thumb = await shrinkImage(f, 20000, 160);
-        await sendMessage(c, { thumb, hasImage: true }, full);
+        await sendMessage(c, { thumb: await e2eeSealData(c, thumb), hasImage: true }, await e2eeSealData(c, full));
       } else {
         if (f.size > 600000) throw new Error(t(67));
         const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); });
-        await sendMessage(c, { hasFile: true, fileName: f.name.slice(0, 80), fileSize: f.size }, data);
+        await sendMessage(c, { hasFile: true, fileName: await e2eeSeal(c, f.name.slice(0, 80)), fileSize: f.size }, await e2eeSealData(c, data));
       }
     } catch (e) { console.error(e); sendErr(e); }
     finally { fileInput.value = ""; }
