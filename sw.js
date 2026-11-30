@@ -1,7 +1,7 @@
 // IBeeFree: نسخة محلية للواجهة ليفتح التطبيق بدون إنترنت (حفظ أساسي).
 // الواجهة: الشبكة أولاً ثم النسخة المحفوظة. مكتبات Firebase والخطوط: النسخة المحفوظة أولاً (تُحفظ عند أول فتح بالإنترنت).
 // طلبات Firestore والمصادقة لا تمر من هنا إطلاقاً.
-const CACHE = "chat-shell-v7";
+const CACHE = "chat-shell-v8";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "logo.png"];
 const CDN = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 
