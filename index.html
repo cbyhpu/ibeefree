@@ -627,6 +627,13 @@
   .hext .ic .minibn { width: 30px; height: 11px; }
   .hbanner .hb-ic.emb { font-size: 0; }
   .hbanner .hb-ic.emb svg { width: 22px; height: 22px; }
+  .hfx-dust { fill: #FFE9A0; animation: twk 1.6s infinite; }
+  .avatar.has-av { position: relative; overflow: hidden; }
+  .avatar.has-av svg { position: absolute; inset: 2.5px; width: calc(100% - 5px); height: calc(100% - 5px); display: block; clip-path: var(--hx6, none); }
+  .tick { margin-inline-start: 6px; font-size: 12px; letter-spacing: -2px; opacity: .7; }
+  .tick.seen { color: #4FC3F7; opacity: 1; }
+  .tick.failed { color: #FF6B6B; opacity: 1; letter-spacing: 0; }
+  .bubble.failed { outline: 1px dashed #FF6B6B; }
 </style>
 </head>
 <body>
@@ -1061,6 +1068,7 @@ function nsSyncMsgListeners() {
         snap.docChanges().forEach((ch) => {
           if (ch.type !== "added" || nsSeenMsg.has(ch.doc.id)) return;
           nsSeenMsg.add(ch.doc.id);
+          { const rd0 = ch.doc.data({ serverTimestamps: "estimate" }); if (rd0 && rd0.from !== me.uid && rd0.ts && rd0.ts.toMillis && !ch.doc.metadata.hasPendingWrites) markRcv(o.c.chatId, rd0.ts.toMillis()); }
           if (!o.ready || ch.doc.metadata.hasPendingWrites) return;
           const m = e2eeOpen(o.c, ch.doc.data({ serverTimestamps: "estimate" }));
           if (!m || m.from === me.uid || m.deleted) return;      // رسالتي أنا: لا تنبيه
@@ -1356,8 +1364,13 @@ let myStatusPref = "auto", allowRenameMe = false, presOn = false;
 try { myStatusPref = localStorage.getItem("ibf_mystatus") === "busy" ? "busy" : "auto"; allowRenameMe = localStorage.getItem("ibf_allowrn") === "1"; } catch (_) {}
 async function writePresence(state) {
   if (!me || !db) return;
-  try { await setDoc(doc(db, "presence", me.uid), { pstate: state, pts: serverTimestamp(), allowRename: allowRenameMe }, { merge: true }); }
-  catch (e) { if (!writePresence.w) { writePresence.w = 1; console.warn("presence", e); } }
+  const ex = {};
+  if (!presExtraBlocked) { if (Object.keys(MYRCV).length) ex.rcv = MYRCV; if (SEEN_ON && Object.keys(MYSEEN).length) ex.seen = MYSEEN; }
+  try { await setDoc(doc(db, "presence", me.uid), { pstate: state, pts: serverTimestamp(), allowRename: allowRenameMe, ...ex }, { merge: true }); }
+  catch (e) {
+    if (Object.keys(ex).length) { presExtraBlocked = true; return writePresence(state); }
+    if (!writePresence.w) { writePresence.w = 1; console.warn("presence", e); }
+  }
 }
 const presTick = () => { if (me && !document.hidden) writePresence(myStatusPref === "busy" ? "busy" : "online"); };
 function startPresence() {
@@ -1373,7 +1386,7 @@ function presSync() {
     if (presSubs[id]) continue;
     presSubs[id] = onSnapshot(doc(db, "presence", id), (snap) => {
       const d = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : {};
-      PRES[id] = { state: d.pstate || "offline", ts: d.pts && d.pts.toMillis ? d.pts.toMillis() : 0, allowRename: d.allowRename === true };
+      PRES[id] = { state: d.pstate || "offline", ts: d.pts && d.pts.toMillis ? d.pts.toMillis() : 0, allowRename: d.allowRename === true, rcv: d.rcv || {}, seen: d.seen || {} }; setTimeout(refreshTicks, 0);
       renderContacts();
     }, () => { PRES[id] = { unknown: true }; renderContacts(); });
   }
@@ -1442,6 +1455,7 @@ function buildPrivacy(render) {
         allowRenameMe = !allowRenameMe; try { localStorage.setItem("ibf_allowrn", allowRenameMe ? "1" : "0"); } catch (_) {}
         writePresence(myStatusPref === "busy" ? "busy" : "online"); render();
       }, s9("allow"))),
+      mkBar(h("span", { class: "grow" }, TICKT("seenpref")), mkSwitch(SEEN_ON, () => { SEEN_ON = !SEEN_ON; try { localStorage.setItem("ibf_seen_off", SEEN_ON ? "0" : "1"); } catch (_) {} render(); }, TICKT("seenpref"))),
       h("h4", { class: "h4" }, s9("friends")),
       ...contacts.filter((c) => c.status === "accepted").map(friendRow)
     ];
@@ -1769,9 +1783,9 @@ const HV_KEY = "ibf_hive";
 let HV = { total: 0, per: {}, reached: [], perks: [], live: true };
 try { Object.assign(HV, JSON.parse(localStorage.getItem(HV_KEY) || "{}")); } catch (_) {}
 const saveHV = () => { try { localStorage.setItem(HV_KEY, JSON.stringify(HV)); } catch (_) {} };
-const HV_RE = /re|[ibf]|[انحلر]/gi;                 // لاتينية: I B F RE | عربية: ا (مجردة فقط) ن ح ل ر
-const hvKey = (mt) => (/^[ا-ي]$/.test(mt) ? mt : mt.toLowerCase());
-const HV_MILESTONES = [100, 1000, 10000, 100000, 1000000];
+const HV_RE = /[ibfre]|[أنحلر]/gi;                 // لاتينية: I B F R E | عربية: أ (بهمزة فقط) ن ح ل ر
+const hvKey = (mt) => (/^[\u0621-\u064A]$/.test(mt) ? mt : mt.toLowerCase());
+const HV_MILESTONES = [1000, 10000, 100000, 1000000];   // حُذفت محطة 100؛ النحلة الطائرة والاسم الذهبي انتقلا إلى أول محطة
 const HIVE_TEST_BUTTONS = true;   // مؤقت: اجعلها false لإخفاء أزرار التجربة. لا تغيّر العدّاد ولا الميزات
 
 /* تلوين الحروف المستهدفة داخل نص الفقاعة (لا يؤثر على العدّاد) */
@@ -1823,27 +1837,41 @@ function hvCount(text) {
 }
 function hvMilestone(ms) {
   playNotificationSound("hive:milestone-" + ms, { always: true });      // فتحة صوت محجوزة وفارغة
-  if (ms === 100) { hiveCelebration(); return; }
+  if (ms === HV_MILESTONES[0]) { hiveCelebration(); return; }
   if (ms === 1000000) HV.perks.push({ id: "million", until: Date.now() + 7 * 864e5 });   // ميزة كبيرة مؤقتة: تُحدَّد لاحقاً
   hiveCard(ms);
 }
 
 /* النحلة الكرتونية الطائرة (شكل جنية صغيرة بهالة وجسيمات ضوء) تسكب العسل على اسم المستخدم */
 const BEE_SIZE = 96;   // حجم النحلة بالبكسل (قريب من حجم زر Add). غيّر الرقم لتكبيرها أو تصغيرها
-const BEE_SVG = '<svg class="hfx-bee" viewBox="0 0 140 140" aria-hidden="true"><defs>' +
-  '<linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset="1" stop-color="#BFE6FF" stop-opacity=".55"/></linearGradient>' +
-  '<radialGradient id="bg2" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#F7B500"/></radialGradient>' +
-  '<clipPath id="bc"><ellipse cx="70" cy="92" rx="29" ry="31"/></clipPath></defs>' +
-  '<g class="hfx-wl"><path d="M52 70C28 62 12 38 22 24c12-14 34 4 40 26z" fill="url(#wg)" stroke="#9FD8FF" stroke-width="2"/><path d="M50 60C38 52 30 40 30 34" stroke="#9FD8FF" stroke-width="1.2" fill="none"/></g>' +
-  '<g class="hfx-wr"><path d="M88 70c24-8 40-32 30-46-12-14-34 4-40 26z" fill="url(#wg)" stroke="#9FD8FF" stroke-width="2"/><path d="M90 60c12-8 20-20 20-26" stroke="#9FD8FF" stroke-width="1.2" fill="none"/></g>' +
-  '<ellipse cx="70" cy="92" rx="29" ry="31" fill="url(#bg2)"/><g clip-path="url(#bc)"><path d="M36 84h68M36 100h68M36 116h68" stroke="#3B2200" stroke-width="8"/></g><path d="M66 122l4 12 4-12z" fill="#3B2200"/>' +
-  '<circle cx="70" cy="52" r="27" fill="url(#bg2)"/>' +
-  '<path d="M56 30q-8-14-18-16M84 30q8-14 18-16" stroke="#3B2200" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-  '<path d="M38 5l2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="#FFF3A0" stroke="#F7B500"/><path d="M102 5l2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="#FFF3A0" stroke="#F7B500"/>' +
-  '<ellipse cx="60" cy="50" rx="7.5" ry="9.5" fill="#fff"/><ellipse cx="80" cy="50" rx="7.5" ry="9.5" fill="#fff"/><circle cx="61.5" cy="52" r="5" fill="#2A1400"/><circle cx="78.5" cy="52" r="5" fill="#2A1400"/><circle cx="63" cy="49.5" r="1.8" fill="#fff"/><circle cx="80" cy="49.5" r="1.8" fill="#fff"/>' +
-  '<path d="M51 38q8-6 16-1M73 37q8-5 16 1" stroke="#3B2200" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-  '<path d="M58 62q12 14 24 0z" fill="#7A2A00"/><path d="M63 68q7 5 14 0q-7-3-14 0z" fill="#FF8FA3"/>' +
-  '<circle cx="50" cy="62" r="4.5" fill="#FF8FA3" fill-opacity=".65"/><circle cx="90" cy="62" r="4.5" fill="#FF8FA3" fill-opacity=".65"/></svg>';
+/* ===== النحلة الطائرة (مستوحاة من الفيديو): دبور مكتنز بفرو أصفر ووجه داكن وغبار ذهبي ===== */
+function buildBeeSvg() {
+  let fur = "";
+  for (let k = 0; k < 34; k++) {
+    const t = k / 34 * Math.PI * 2, x = 70 + Math.cos(t) * 35, y = 68 + Math.sin(t) * 33;
+    fur += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (5 + (k % 3)) + '"/>';
+  }
+  const dust = [[24, 120, 2.2], [40, 130, 1.6], [58, 126, 2.6], [78, 132, 1.8], [96, 124, 2.4], [112, 130, 1.5], [14, 104, 1.5], [124, 112, 2], [48, 114, 1.3], [92, 116, 1.4]]
+    .map((d, i) => '<circle class="hfx-dust" style="animation-delay:' + (i * 0.17).toFixed(2) + 's" cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '"/>').join("");
+  return '<svg class="hfx-bee" viewBox="0 0 140 140" aria-hidden="true"><defs>' +
+    '<linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".92"/><stop offset="1" stop-color="#CFE9F5" stop-opacity=".45"/></linearGradient>' +
+    '<radialGradient id="fg" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#FFE66B"/><stop offset="1" stop-color="#F0AE00"/></radialGradient>' +
+    '<radialGradient id="hd" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#5a3a26"/><stop offset="1" stop-color="#1f120b"/></radialGradient>' +
+    '<linearGradient id="tr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".7"/><stop offset="1" stop-color="#FFD35A" stop-opacity="0"/></linearGradient></defs>' +
+    '<g class="hfx-wl"><path d="M58 62C30 58 6 38 14 22 24 6 52 22 64 50z" fill="url(#wg)" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/><path d="M56 60C36 52 24 40 22 30" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none"/><path d="M60 72C36 78 14 70 12 58 14 50 40 54 60 66z" fill="url(#wg)" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></g>' +
+    '<g class="hfx-wr"><path d="M82 62C110 58 134 38 126 22 116 6 88 22 76 50z" fill="url(#wg)" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/><path d="M84 60C104 52 116 40 118 30" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none"/><path d="M80 72C104 78 126 70 128 58 126 50 100 54 80 66z" fill="url(#wg)" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></g>' +
+    '<path d="M52 96C44 104 42 112 46 118M60 100C56 110 56 116 60 122M88 100C92 110 92 116 88 122M96 96C104 104 106 112 102 118" stroke="#6b3a22" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="70" cy="104" rx="15" ry="9" fill="#f4efe4"/><path d="M56 100q14 6 28 0" stroke="#2a1a10" stroke-width="4" fill="none"/>' +
+    '<g fill="url(#fg)">' + fur + '</g><circle cx="70" cy="68" r="32" fill="url(#fg)"/>' +
+    '<circle cx="70" cy="68" r="25" fill="url(#hd)"/>' +
+    '<path d="M62 46Q56 28 44 22M78 46Q84 28 96 22" stroke="#3a2418" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="44" cy="22" r="2.8" fill="#3a2418"/><circle cx="96" cy="22" r="2.8" fill="#3a2418"/>' +
+    '<ellipse cx="60" cy="64" rx="8.5" ry="9.5" fill="#fbe9cf"/><ellipse cx="80" cy="64" rx="8.5" ry="9.5" fill="#fbe9cf"/>' +
+    '<circle cx="61" cy="65" r="6" fill="#c0701f"/><circle cx="79" cy="65" r="6" fill="#c0701f"/><circle cx="61.5" cy="65.5" r="3.6" fill="#1a0c05"/><circle cx="78.5" cy="65.5" r="3.6" fill="#1a0c05"/>' +
+    '<circle cx="63" cy="62.5" r="1.9" fill="#fff"/><circle cx="81" cy="62.5" r="1.9" fill="#fff"/>' +
+    '<path d="M61 78q9 10 18 0z" fill="#7a2a14"/><path d="M65 82q5 3 10 0q-5-2-10 0z" fill="#ff8fa3"/></svg>';
+}
+
+const BEE_SVG = buildBeeSvg();
 function hiveOverlay(inner, ms, onClose) {
   const old = document.getElementById("hivefx"); if (old) old.remove();
   const ov = h("div", { id: "hivefx", class: "hivefx", role: "dialog" });
@@ -1865,10 +1893,10 @@ function hiveCelebration() {
     () => playNotificationSound("hive:bee-buzz", { always: true, action: "stop" }));
   ov.querySelector(".hfx-base").textContent = me.name || "";
   ov.querySelector(".hfx-coat").textContent = me.name || "";
-  ov.querySelector(".hfx-msg").textContent = s9("hv_100");
+  ov.querySelector(".hfx-msg").textContent = s9("hv_100").replace("100", HV_MILESTONES[0].toLocaleString("en"));
 }
 /* بعد بلوغ 100 حرف يصبح اسمك عسلياً ذهبياً دائماً */
-const myNameNode = () => h("span", { class: HV.reached.includes(100) ? "honeyname" : "" }, me.name || "");
+const myNameNode = () => h("span", { class: (HV.reached.includes(100) || HV.reached.includes(HV_MILESTONES[0])) ? "honeyname" : "" }, me.name || "");
 function hiveCard(ms) {
   const ov = hiveOverlay('<div class="hfx-stage"><div class="hfx-gift">🎁</div><div class="hfx-msg"></div></div>', 6000);
   ov.querySelector(".hfx-msg").textContent = ms === 1000000 ? s9("hv_mil") : s9("hv_gift").replace("{n}", ms.toLocaleString("en"));
@@ -1935,7 +1963,7 @@ function openHiveFolder(kind) {
 function buildHive() {
   const next = HV_MILESTONES.find((n) => n > HV.total);
   const prog = h("div", { class: "hprog" }, h("i", { style: "width:" + (next ? Math.min(100, Math.floor(HV.total / next * 100)) : 100) + "%" }));
-  const letters = [["i", "I"], ["b", "B"], ["f", "F"], ["re", "RE"], ["ا", "ا"], ["ن", "ن"], ["ح", "ح"], ["ل", "ل"], ["ر", "ر"]];
+  const letters = [["i", "I"], ["b", "B"], ["f", "F"], ["r", "R"], ["e", "E"], ["أ", "أ"], ["ن", "ن"], ["ح", "ح"], ["ل", "ل"], ["ر", "ر"]];
   const cnts = {};
   const folders = [["image", "hv_images", "🖼"], ["text", "hv_texts", "📝"], ["video", "hv_videos", "🎞"], ["other", "hv_other", "📦"]].map(([k, lk, ic]) => {
     const sp = h("span", { class: "hbadge", style: "margin:0" }, "…"); cnts[k] = sp;
@@ -1958,7 +1986,7 @@ function buildHive() {
     ...(perks.length ? [h("h4", { class: "h4" }, s9("hv_perks")), ...perks.map((p) => h("p", { class: "ns-note" }, s9("hv_perk_m") + " · " + s9("hv_until") + " " + new Date(p.until).toLocaleDateString(LANG === "ar" ? "ar-TN-u-nu-latn" : LANG)))] : []),
     ...(HIVE_TEST_BUTTONS ? [h("h4", { class: "h4" }, s9("hv_test")), h("div", { class: "chips" }, ...HV_MILESTONES.map((n) => {
       const b = h("button", { type: "button", class: "chip" }, "🐝 " + n.toLocaleString("en"));
-      b.addEventListener("click", () => { if (n === 100) hiveCelebration(); else hiveCard(n); });
+      b.addEventListener("click", () => { if (n === HV_MILESTONES[0]) hiveCelebration(); else hiveCard(n); });
       return b;
     }))] : []),
     h("h4", { class: "h4" }, s9("hv_folder")),
@@ -2818,7 +2846,12 @@ async function e2eePublish() {
   try {
     if (!E2.pk || !me || !me.code) return;
     const ref = doc(db, "codes", me.code), s = await getDoc(ref), mine = e2b64(E2.pk);
-    if (s.exists() && s.data().uid === me.uid && s.data().pk !== mine) await updateDoc(ref, { pk: mine });
+    if (s.exists() && s.data().uid === me.uid) {
+      const patch = {};
+      if (s.data().pk !== mine) patch.pk = mine;
+      if (Number.isInteger(me.av) && s.data().av !== me.av) patch.av = me.av;
+      if (Object.keys(patch).length) { await updateDoc(ref, patch); if (patch.av !== undefined) pushAvatar(me.av); }
+    }
   } catch (e) { console.warn("e2ee publish", e); }
 }
 let e2eeAsking = false;
@@ -2951,6 +2984,133 @@ async function handleInvite() {
     if (!E2.sk) { alert(INV("needkey")); return; }
     openChat(await addFriend(code));
   } catch (e) { console.error(e); alert(e && e.message && !e.code ? e.message : t(46) + explain(e)); }
+}
+
+/* ===== صور رمزية: نحل بملامح مستوحاة من الصورة المرجعية ===== */
+const AV_LIST = [
+  { ar: "عاملة", en: "Worker (she)", fr: "Ouvrière", f: 1, bg: "#1B2A4A", acc: "bow" },
+  { ar: "عامل", en: "Worker (he)", fr: "Ouvrier", f: 0, bg: "#2A2140", acc: "bandana" },
+  { ar: "حاضنة", en: "Nurse (she)", fr: "Nourrice", f: 1, bg: "#183B3A", acc: "nurse" },
+  { ar: "حاضن", en: "Nurse (he)", fr: "Nourricier", f: 0, bg: "#3A2A18", acc: "nurse" },
+  { ar: "كشّافة", en: "Scout (she)", fr: "Éclaireuse", f: 1, bg: "#2B2A3F", acc: "goggles" },
+  { ar: "حارس", en: "Guard (he)", fr: "Gardien", f: 0, bg: "#1E3A2F", acc: "helmet" },
+  { ar: "ملكة", en: "Queen", fr: "Reine", f: 1, bg: "#3B1F3A", acc: "crown" },
+  { ar: "طنّان", en: "Drone (he)", fr: "Faux-bourdon", f: 0, bg: "#1B2E45", acc: "drone" }
+];
+function avatarSvg(i) {
+  const a = AV_LIST[i]; if (!a) return "";
+  const star = (x, y) => '<path d="M' + x + ' ' + (y - 5) + 'l1.5 3.4 3.7.4-2.8 2.5.8 3.7-3.2-1.9-3.2 1.9.8-3.7-2.8-2.5 3.7-.4z" fill="#FFE27A" stroke="#E8A400" stroke-width=".6"/>';
+  let s = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>' +
+    '<radialGradient id="avh" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#FFE98A"/><stop offset="1" stop-color="#F5B000"/></radialGradient>' +
+    '<radialGradient id="avg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#FFD35A" stop-opacity=".45"/><stop offset="1" stop-color="#FFD35A" stop-opacity="0"/></radialGradient></defs>' +
+    '<rect width="100" height="100" fill="' + a.bg + '"/><rect width="100" height="100" fill="url(#avg)"/>';
+  const wing = a.acc === "crown" ? 1.15 : 1;
+  s += '<g fill="#fff" fill-opacity=".32" stroke="#fff" stroke-opacity=".55" stroke-width="1">' +
+    '<ellipse cx="22" cy="38" rx="' + 17 * wing + '" ry="' + 9 * wing + '" transform="rotate(-38 22 38)"/><ellipse cx="78" cy="38" rx="' + 17 * wing + '" ry="' + 9 * wing + '" transform="rotate(38 78 38)"/></g>' +
+    '<g stroke="#fff" stroke-opacity=".5" stroke-width=".7" fill="none"><path d="M12 48q10-8 20-12M88 48q-10-8-20-12"/></g>';
+  s += '<ellipse cx="50" cy="99" rx="31" ry="19" fill="#F5B000"/><path d="M22 91q28 9 56 0M20 100q30 10 60 0" stroke="#3B2200" stroke-width="5.5" fill="none"/>' +
+    '<path d="M28 74q22 16 44 0l3 7q-25 17-50 0z" fill="#8a6644"/>';
+  s += '<path d="M41 28Q37 21 33 16M59 28Q63 21 67 16" stroke="#3B2200" stroke-width="2.4" fill="none" stroke-linecap="round"/>' + star(32, 15) + star(68, 15);
+  s += '<path d="M25 46C22 28 36 19 52 20c13 1 22 8 24 20-7-7-15-10-25-10S33 37 25 46z" fill="#5a4030"/>';
+  s += '<circle cx="50" cy="52" r="27" fill="url(#avh)"/>';
+  s += '<circle cx="35" cy="61" r="5" fill="#FF8FA3" fill-opacity="' + (a.f ? .7 : .45) + '"/><circle cx="65" cy="61" r="5" fill="#FF8FA3" fill-opacity="' + (a.f ? .7 : .45) + '"/>';
+  const ex = a.acc === "drone" ? [9, 11] : [6.4, 8];
+  [39, 61].forEach((x, k) => {
+    s += '<ellipse cx="' + x + '" cy="50" rx="' + ex[0] + '" ry="' + ex[1] + '" fill="' + (a.acc === "drone" ? "#14233a" : "#5b3416") + '"/>' +
+      '<ellipse cx="' + x + '" cy="51" rx="' + ex[0] * .55 + '" ry="' + ex[1] * .6 + '" fill="#1b0d04"/>' +
+      '<circle cx="' + (x + 2) + '" cy="46" r="2.3" fill="#fff"/><circle cx="' + (x - 2) + '" cy="54" r="1.1" fill="#fff" fill-opacity=".8"/>';
+    if (a.f) { const d = k ? 1 : -1; s += '<path d="M' + (x + d * 6) + ' 44l' + d * 4 + ' -3M' + (x + d * 7) + ' 49l' + d * 4.5 + ' -1M' + (x + d * 6.5) + ' 54l' + d * 4 + ' 1.5" stroke="#2a1608" stroke-width="1.4" stroke-linecap="round" fill="none"/>'; }
+  });
+  if (a.f) s += '<path d="M32 38q7-5 14-1M54 37q7-4 14 1" stroke="#3B2200" stroke-width="1.8" fill="none" stroke-linecap="round"/>';
+  else if (a.acc === "helmet") s += '<path d="M31 37l15 4M69 37l-15 4" stroke="#3B2200" stroke-width="3.2" stroke-linecap="round"/>';
+  else s += '<path d="M32 38q7-4 14 0M54 38q7-4 14 0" stroke="#3B2200" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  s += '<ellipse cx="50" cy="57" rx="2.4" ry="1.8" fill="#E39A00"/><path d="M41 63q9 11 18 0z" fill="#8a2a1a"/><path d="M45 67q5 3.5 10 0q-5-2-10 0z" fill="#FF8FA3"/>';
+  const A = a.acc;
+  if (A === "bow") s += '<path d="M62 24l11-6v13z M62 24l-9-7v14z" fill="#FF6F91" stroke="#C93F67" stroke-width=".8"/><circle cx="62" cy="24" r="3.2" fill="#FFB3C6"/>';
+  if (A === "bandana") s += '<path d="M24 38Q50 27 76 38L76 45Q50 35 24 45z" fill="#D94A3A"/><g fill="#fff" fill-opacity=".85"><circle cx="36" cy="38" r="1.6"/><circle cx="50" cy="35" r="1.6"/><circle cx="64" cy="38" r="1.6"/></g>';
+  if (A === "nurse") s += '<path d="M28 36Q50 8 72 36L72 40Q50 31 28 40z" fill="#fff" stroke="#cfd8dc" stroke-width=".8"/><path d="M50 30c-3-4-8-1-5 3l5 4 5-4c3-4-2-7-5-3z" fill="#E53935"/>';
+  if (A === "goggles") s += '<path d="M24 38H76" stroke="#3B2200" stroke-width="3"/><circle cx="40" cy="34" r="7" fill="#7fd0f0" fill-opacity=".75" stroke="#E8B53A" stroke-width="2.4"/><circle cx="60" cy="34" r="7" fill="#7fd0f0" fill-opacity=".75" stroke="#E8B53A" stroke-width="2.4"/><circle cx="38" cy="31.5" r="2" fill="#fff" fill-opacity=".8"/><circle cx="58" cy="31.5" r="2" fill="#fff" fill-opacity=".8"/>';
+  if (A === "helmet") s += '<path d="M26 42Q50 0 74 42z" fill="#C98A00" stroke="#8a5d00" stroke-width="1.2"/><path d="M50 21V41" stroke="#8a5d00" stroke-width="2"/><path d="M24 42H76" stroke="#8a5d00" stroke-width="3" stroke-linecap="round"/>';
+  if (A === "crown") s += '<path d="M31 32L34 13L43 24L50 9L57 24L66 13L69 32z" fill="#F7CB45" stroke="#B07800" stroke-width="1.2"/><circle cx="34" cy="13" r="2.2" fill="#E53935"/><circle cx="50" cy="9" r="2.6" fill="#42A5F5"/><circle cx="66" cy="13" r="2.2" fill="#E53935"/>';
+  if (A === "drone") s += '<path d="M50 80l-9-5v10zM50 80l9-5v10z" fill="#3D8BFD" stroke="#1B4F9C" stroke-width=".8"/><circle cx="50" cy="80" r="2.6" fill="#1B4F9C"/>';
+  return s + '</svg>';
+}
+
+const AVTXT = {
+  ar: { btn: "صورتي", title: "اختر صورتك", fail: "تعذّر حفظ الصورة" },
+  en: { btn: "My avatar", title: "Choose your avatar", fail: "Could not save the avatar" },
+  fr: { btn: "Mon avatar", title: "Choisissez votre avatar", fail: "Impossible d'enregistrer l'avatar" }
+};
+const AVT = (k) => (AVTXT[LANG] || AVTXT.en)[k];
+function avatarEl(c) {
+  const el = h("div", { class: "avatar" });
+  if (Number.isInteger(c.av) && AV_LIST[c.av]) { el.classList.add("has-av"); el.innerHTML = avatarSvg(c.av); }
+  else el.textContent = (dispName(c) || "?").trim().charAt(0);
+  return el;
+}
+async function pushAvatar(i) {
+  try { await updateDoc(doc(db, "codes", me.code), { av: i }); } catch (e) { console.warn("av codes", e); }
+  for (const c of contacts) if (c.status === "accepted") updateDoc(doc(db, "users", c.id, "contacts", me.uid), { av: i }).catch(() => {});
+}
+async function setMyAvatar(i) {
+  me.av = i;
+  try { await updateDoc(doc(db, "users", me.uid), { av: i }); } catch (e) { console.warn("av users", e); alert(AVT("fail")); }
+  await pushAvatar(i);
+}
+function openAvatarPicker(onDone) {
+  const ov = h("div", { role: "dialog", style: "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px" });
+  const card = h("div", { style: "background:var(--card,#12203a);color:var(--text,#fff);border:1px solid var(--line,#345);padding:16px;max-width:380px;width:100%;max-height:90vh;overflow:auto" });
+  card.append(h("h3", { style: "margin:0 0 12px;text-align:center" }, AVT("title")));
+  const grid = h("div", { style: "display:grid;grid-template-columns:repeat(4,1fr);gap:10px" });
+  AV_LIST.forEach((a, i) => {
+    const wrap = h("div", { style: "filter:" + (me.av === i ? "drop-shadow(0 0 5px #EBC862)" : "none") });
+    const box = h("div", { style: "width:100%;aspect-ratio:1;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)" });
+    box.innerHTML = avatarSvg(i); wrap.append(box);
+    const b = h("button", { type: "button", style: "background:none;border:0;color:inherit;padding:0;text-align:center;font-size:12px;cursor:pointer" }, wrap, h("div", { style: "margin-top:4px" }, a[LANG] || a.en));
+    b.addEventListener("click", async () => { ov.remove(); await setMyAvatar(i); if (onDone) onDone(); });
+    grid.append(b);
+  });
+  card.append(grid); ov.append(card);
+  ov.addEventListener("click", (e) => { if (e.target === ov) ov.remove(); });
+  document.body.append(ov);
+}
+
+
+/* ================= حالات الرسائل: جارٍ الإرسال / أُرسلت / وصلت / قُرئت / فشلت ================= */
+const TICKTXT = {
+  ar: { sending: "جارٍ الإرسال", sent: "أُرسلت", rcv: "وصلت", seen: "قُرئت", failed: "فشل الإرسال", retry: "إعادة المحاولة", del: "حذف", seenpref: "إظهار علامة «قُرئت» لأصدقائي" },
+  en: { sending: "Sending", sent: "Sent", rcv: "Delivered", seen: "Seen", failed: "Failed to send", retry: "Retry", del: "Delete", seenpref: "Show “Seen” to my friends" },
+  fr: { sending: "Envoi en cours", sent: "Envoyé", rcv: "Reçu", seen: "Vu", failed: "Échec de l'envoi", retry: "Réessayer", del: "Supprimer", seenpref: "Afficher « Vu » à mes amis" }
+};
+const TICKT = (k) => (TICKTXT[LANG] || TICKTXT.en)[k];
+let MYRCV = {}, MYSEEN = {}, SEEN_ON = true, presExtraBlocked = false, presFlushT = null, RETRY_FN = null;
+try { SEEN_ON = localStorage.getItem("ibf_seen_off") !== "1"; } catch (_) {}
+const FAILED = {};
+const failedFor = (c) => (FAILED[c.chatId] || []).map((f) => ({ id: "f:" + f.id, failed: true, from: me.uid, text: f.text, ts: { toDate: () => new Date(f.at), toMillis: () => f.at } }));
+const addFailed = (c, text) => { (FAILED[c.chatId] = FAILED[c.chatId] || []).push({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), text, at: Date.now() }); };
+const removeFailed = (c, fid) => { const k = String(fid).replace(/^f:/, ""); FAILED[c.chatId] = (FAILED[c.chatId] || []).filter((f) => f.id !== k); };
+function tickState(el) {
+  if (el.dataset.pend === "1") return "sending";
+  const ts = +el.dataset.ts, p = PRES[el.dataset.cid] || {};
+  if (((p.seen || {})[el.dataset.chat] || 0) >= ts) return "seen";
+  if (((p.rcv || {})[el.dataset.chat] || 0) >= ts) return "rcv";
+  return "sent";
+}
+function applyTick(el) {
+  const st = tickState(el);
+  el.className = "tick " + st; el.title = TICKT(st); el.setAttribute("aria-label", TICKT(st));
+  el.textContent = st === "sending" ? "◷" : st === "sent" ? "✓" : "✓✓";
+}
+function refreshTicks() { document.querySelectorAll(".tick[data-cid]").forEach(applyTick); }
+function bumpMap(map, chatId, ts) { if (!(ts > (map[chatId] || 0))) return false; map[chatId] = ts; return true; }
+function presFlush() { clearTimeout(presFlushT); presFlushT = setTimeout(() => writePresence(myStatusPref === "busy" ? "busy" : "online"), 700); }
+function markRcv(chatId, ts) { if (bumpMap(MYRCV, chatId, ts)) presFlush(); }
+function markSeen(chatId, ts) { if (!SEEN_ON) return; if (bumpMap(MYSEEN, chatId, ts)) { bumpMap(MYRCV, chatId, ts); presFlush(); } }
+function markSeenItems(c, list) {
+  if (document.hidden) return;
+  let ts = 0;
+  for (const m of list) if (m.from !== me.uid && m.ts && m.ts.toMillis && !m.pend) ts = Math.max(ts, m.ts.toMillis());
+  if (ts) markSeen(c.chatId, ts);
 }
 
 function showStart() {
@@ -3104,7 +3264,7 @@ function renderContacts() {
   });
   const setStatus = (c, status) => updateDoc(doc(db, "users", me.uid, "contacts", c.id), { status }).then(() => clearUnread("r:" + c.id)).catch((e) => alert(explain(e)));
   listEl.replaceChildren(...sorted.map((c) => {
-    const avatar = h("div", { class: "avatar" }, (dispName(c) || "?").trim().charAt(0));
+    const avatar = avatarEl(c);
     if (c.status === "pending") {
       return h("div", { class: "contact req" }, avatar, h("div", {}, c.name || t(32), t(33)), hexBadge(UNREAD["r:" + c.id]),
         h("div", { class: "acts" },
@@ -3128,15 +3288,18 @@ async function addFriend(rawCode) {
   const mine = doc(db, "users", me.uid, "contacts", friend.uid);
   const ex = await getDoc(mine);
   if (ex.exists()) {
-    if (!ex.data().pk && friend.pk) await updateDoc(mine, { pk: friend.pk }).catch(() => {});
+    const up = {};
+    if (!ex.data().pk && friend.pk) up.pk = friend.pk;
+    if (Number.isInteger(friend.av) && ex.data().av !== friend.av) up.av = friend.av;
+    if (Object.keys(up).length) await updateDoc(mine, up).catch(() => {});
     if (ex.data().status === "pending") await updateDoc(mine, { status: "accepted" });
     else if (ex.data().status === "blocked") throw new Error(t(39));
     return { id: friend.uid, name: friend.name, chatId };
   }
-  await setDoc(mine, { name: friend.name, chatId, status: "accepted", lastTs: serverTimestamp(), ...(friend.pk ? { pk: friend.pk } : {}) });
+  await setDoc(mine, { name: friend.name, chatId, status: "accepted", lastTs: serverTimestamp(), ...(friend.pk ? { pk: friend.pk } : {}), ...(Number.isInteger(friend.av) ? { av: friend.av } : {}) });
   try {
     await setDoc(doc(db, "users", friend.uid, "contacts", me.uid),
-      { name: me.name, chatId, status: "pending", lastTs: serverTimestamp(), ...(E2.pk ? { pk: e2b64(E2.pk) } : {}) });
+      { name: me.name, chatId, status: "pending", lastTs: serverTimestamp(), ...(E2.pk ? { pk: e2b64(E2.pk) } : {}), ...(Number.isInteger(me.av) ? { av: me.av } : {}) });
   } catch (e) {
     await deleteDoc(mine).catch(() => {});
     throw new Error(t(40));
@@ -3164,6 +3327,8 @@ function showList() {
     } catch (_) {}
     setTimeout(() => { shareBtn.textContent = INV("btn"); }, 1500);
   });
+  const avBtn = h("button", { class: "small" }, AVT("btn"));
+  avBtn.addEventListener("click", () => openAvatarPicker(() => { renderContacts(); }));
   const addInput = h("input", { type: "text", maxlength: "6", placeholder: t(44), autocapitalize: "characters", autocomplete: "off" });
   const addMsg = h("p", { class: "msg", id: "addMsg" });
   const addBtn = h("button", { class: "primary" }, t(45));
@@ -3184,7 +3349,7 @@ function showList() {
     h("header", {}, h("h2", { "aria-label": APP_NAME }, brandNode()), ownerBadge(), hpuNode(), h("button", { class: "small", style: "color:#fff;border-color:#fff", onclick: showAbout }, t(47))),
     h("div", { class: "codebox" }, h("span", {}, t(48)), h("b", { class: "code" }, me.code), copyBtn),
     h("div", { class: "add" }, addInput, addBtn),
-    h("div", { class: "add", style: "justify-content:center" }, shareBtn),
+    h("div", { class: "add", style: "justify-content:center" }, avBtn, shareBtn),
     addMsg,
     settingsRow(),
     welcomeCard(),
@@ -3332,7 +3497,7 @@ function renderMsg(m, c) {
   }
   if (typeof m.text === "string" && m.text) bubble.append(h("div", { class: "mt" }, hvDecorate(m.text)));
   const foot = h("div", { class: "foot" });
-  if (mine && m.id) {
+  if (mine && m.id && !m.failed) {
     const del = h("button", { class: "del", type: "button", "aria-label": t(56), title: t(56) });
     del.innerHTML = ICON_TRASH;
     del.addEventListener("click", async () => {
@@ -3356,7 +3521,21 @@ function renderMsg(m, c) {
     foot.append(rp);
   }
   const d = m.ts && m.ts.toDate ? m.ts.toDate() : new Date();
-  foot.append(h("div", { class: "time" }, d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })));
+  if (m.failed) {
+    bubble.classList.add("failed");
+    const rt = h("button", { class: "small", type: "button" }, TICKT("retry")), dl = h("button", { class: "small", type: "button" }, TICKT("del"));
+    rt.addEventListener("click", () => { if (RETRY_FN) RETRY_FN(m); });
+    dl.addEventListener("click", () => { removeFailed(c, m.id); if (RETRY_FN) RETRY_FN(null); });
+    foot.append(rt, dl);
+  }
+  const timeEl = h("div", { class: "time" }, d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+  if (mine) {
+    const tk = h("span", { class: "tick" });
+    if (m.failed) { tk.className = "tick failed"; tk.textContent = "✗"; tk.title = TICKT("failed"); }
+    else if (m.id && m.ts && m.ts.toMillis) { tk.dataset.ts = String(m.ts.toMillis()); tk.dataset.cid = c.id; tk.dataset.chat = c.chatId; tk.dataset.pend = m.pend ? "1" : "0"; applyTick(tk); }
+    timeEl.append(tk);
+  }
+  foot.append(timeEl);
   bubble.append(foot);
   return bubble;
 }
@@ -3403,12 +3582,17 @@ function openChat(c, push = true) {
   // الحقل يكبر تلقائياً حسب عدد الأسطر (حتى حدّ أقصى ثم يظهر تمرير داخلي)
   const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight + 2, Math.round(window.innerHeight * 0.3)) + "px"; };
   input.addEventListener("input", grow);
+  const trySend = async (t, fid) => {
+    try { await sendMessage(c, { text: await e2eeSeal(c, t) }); hvCount(t); if (fid) removeFailed(c, fid); draw(); }
+    catch (e) { console.error(e); if (!fid) addFailed(c, t); draw(); scrollNewest(box); sendErr(e); }
+  };
+  RETRY_FN = (m) => { if (m) trySend(m.text, m.id); else draw(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && box.isConnected) markSeenItems(c, items); });
   const send = async () => {
     const t = input.value.replace(/\s+$/, "").replace(/^\s*\n/, "");
     if (!t.trim()) return;
     input.value = ""; grow();
-    try { await sendMessage(c, { text: await e2eeSeal(c, t) }); hvCount(t); }
-    catch (e) { console.error(e); input.value = t; grow(); sendErr(e); }
+    await trySend(t);
   };
   sendBtn.addEventListener("click", send);
   // إبقاء لوحة المفاتيح مفتوحة عند الضغط على زر الإرسال
@@ -3436,7 +3620,7 @@ function openChat(c, push = true) {
   const back = h("button", { class: "back chatback", "aria-label": t(12) }, t(73));
   back.addEventListener("click", backFromChat);
   let items = [], lastId = null, loadedOnce = false;
-  const draw = () => { drawMsgs(box, items, c); if (lastId) { const tb = box.querySelector('.bubble[data-id="' + lastId + '"]'); if (tb) tb.classList.add("tgt"); } };
+  const draw = () => { drawMsgs(box, items.concat(failedFor(c)), c); if (lastId) { const tb = box.querySelector('.bubble[data-id="' + lastId + '"]'); if (tb) tb.classList.add("tgt"); } };
   const cog = h("button", { class: "fb-q", type: "button", "aria-label": s9("chat_set"), title: s9("chat_set") });
   cog.innerHTML = gearIcon();
   cog.addEventListener("click", () => openChatSettings(c, () => { draw(); scrollNewest(box); }));
@@ -3552,8 +3736,8 @@ function openChat(c, push = true) {
       const first = !loadedOnce; loadedOnce = true;
       const nearEnd = CV.flow === "down" ? box.scrollHeight - box.scrollTop - box.clientHeight < 160 : box.scrollTop < 160;
       const prevCount = items.length, st = [box.scrollTop, box.scrollLeft];
-      items = snap.docs.map((d) => e2eeOpen(c, { id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
-      draw();
+      items = snap.docs.map((d) => e2eeOpen(c, { id: d.id, pend: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
+      draw(); markSeenItems(c, items);
       rerenderChat = () => { const s0 = [box.scrollTop, box.scrollLeft]; draw(); box.scrollTop = s0[0]; box.scrollLeft = s0[1]; };
       const lastMsg = items[items.length - 1], mineNew = !!lastMsg && lastMsg.from === me.uid && items.length > prevCount;
       if (first || nearEnd || mineNew) scrollNewest(box); else { box.scrollTop = st[0]; box.scrollLeft = st[1]; }   // لا تقفز الشاشة أثناء قراءة محادثة طويلة أو التقاط لقطة طويلة
