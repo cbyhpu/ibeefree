@@ -627,6 +627,19 @@
   .hext .ic .minibn { width: 30px; height: 11px; }
   .hbanner .hb-ic.emb { font-size: 0; }
   .hbanner .hb-ic.emb svg { width: 22px; height: 22px; }
+  .hfx-dust { fill: #FFE9A0; animation: twk 1.6s infinite; }
+  .avatar.has-av { position: relative; overflow: hidden; }
+  .avatar.has-av svg { position: absolute; inset: 2.5px; width: calc(100% - 5px); height: calc(100% - 5px); display: block; clip-path: var(--hx6, none); }
+  .tick { margin-inline-start: 6px; font-size: 12px; letter-spacing: -2px; opacity: .7; }
+  .tick.seen { color: #4FC3F7; opacity: 1; }
+  .tick.failed { color: #FF6B6B; opacity: 1; letter-spacing: 0; }
+  .bubble.failed { outline: 1px dashed #FF6B6B; }
+  .hfx-vid { border-radius: 50%; overflow: hidden; -webkit-mask-image: radial-gradient(circle closest-side, #000 70%, rgba(0,0,0,0) 100%); mask-image: radial-gradient(circle closest-side, #000 70%, rgba(0,0,0,0) 100%); }
+  .hfx-vid video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .peers { display: flex; align-items: center; flex: none; margin-inline: 4px; }
+  .peers .avatar { width: 34px; height: 34px; font-size: 15px; flex: none; }
+  .peers .avatar + .avatar { margin-inline-start: -10px; }
+  .bubble .seenav { width: 22px; height: 22px; font-size: 11px; flex: none; margin-inline-end: 6px; }
 </style>
 </head>
 <body>
@@ -1061,6 +1074,7 @@ function nsSyncMsgListeners() {
         snap.docChanges().forEach((ch) => {
           if (ch.type !== "added" || nsSeenMsg.has(ch.doc.id)) return;
           nsSeenMsg.add(ch.doc.id);
+          { const rd0 = ch.doc.data({ serverTimestamps: "estimate" }); if (rd0 && rd0.from !== me.uid && rd0.ts && rd0.ts.toMillis && !ch.doc.metadata.hasPendingWrites) markRcv(o.c.chatId, rd0.ts.toMillis()); }
           if (!o.ready || ch.doc.metadata.hasPendingWrites) return;
           const m = e2eeOpen(o.c, ch.doc.data({ serverTimestamps: "estimate" }));
           if (!m || m.from === me.uid || m.deleted) return;      // رسالتي أنا: لا تنبيه
@@ -1182,21 +1196,21 @@ const S9 = {
     myname: "اسمي", left: "تغييرات الاسم المتبقية: ", limit: "وصلت للحد الأقصى: 3 تغييرات فقط.", save: "حفظ", gen: "مولّد الأسماء", owner: "المالك / الأدمن",
     mystatus: "حالتي", st_auto: "تلقائي", st_busy: "مشغول", allow: "السماح لأصدقائي بتسميتي", friends: "تسمية الأصدقاء", nick: "تسمية", nick_ask: "اكتب التسمية (اتركها فارغة للحذف):",
     nick_locked: "هذا الصديق لم يسمح بتغيير اسمه بعد.", p_on: "متصل", p_busy: "مشغول", p_off: "غير متصل",
-    w_msg: "أهلاً بك في IBeeFree. ننصحك بزيارة صفحة About للتعرف على التطبيق.", w_open: "فتح About", w_later: "ذكّرني لاحقاً", w_ok: "فهمت", w_thanks: "✓ تم. شكراً لك", reading: "Reading Mode", reading_note: "يعمل داخل المحادثات فقط: تظهر الرسائل من الطرفين كأنها مكتوبة على ورقة أشعة طبية. لا يغيّر ثيمات التطبيق ولا يتأثر بها.", smaller: "أصغر", normal: "عادي", larger: "أكبر", layoutw: "عرض الواجهة الحالي:", sz_before: "قبل", sz_now: "الآن", sz_sample: "نص تجريبي للتحقق من الحجم", wh_title: "عجلة النص", wh_on: "العجلة السداسية العائمة", wh_reset: "إعادة العجلة لمكانها", wh_select: "تحديد", wh_hive: "مخزن العسل", wh_copy: "نسخ", wh_translate: "ترجمة", wh_undo: "تراجع", wh_paste: "لصق", wh_marker: "تلوين", wh_cut: "قص", wh_hint_tap: "المس رسالة أو حدّد نصاً أولاً.", wh_cut_hint: "القص يعمل في حقل الكتابة. تم نسخ النص.", wh_paste_denied: "منع المتصفح اللصق. اضغط مطولاً في حقل الكتابة.", wh_marker_hint: "التلوين يعمل على نص الرسائل.", wh_clear: "إزالة التلوين", wh_left: "يسار", wh_right: "يمين", wh_undo_l: "حرف بحرف", wh_undo_s: "هذه المرحلة", wh_undo_a: "الكل", wh_free: "حر", wh_ruler: "مسطرة", wh_nothing: "لا يوجد ما يُتراجع عنه", hv_nomatch: "لا يوجد في هذه الرسالة محتوى يناسب هذه الوجهة.", hv_notepad: "مفكرة", hv_gallery: "معرض", hv_video: "فيديو", hv_files: "ملفات", hv_videos: "الفيديو", btn_side: "مكان أزرار الإرسال والملفات", side_right: "يمين", side_left: "يسار", chat_set: "إعدادات المحادثة", quick: "تحكم سريع", flow: "تدفق الكلام", flow_down: "من الأعلى للأسفل (الأقدم أولاً)", flow_up: "الأحدث في الأعلى", browse: "نمط التصفح", m_vertical: "تمرير عمودي", m_horizontal: "تمرير أفقي", m_side: "تقليب جانبي (حسب اتجاه اللغة)", m_notepad: "تقليب للأعلى كالمفكرة", gest: "إيماءات السحب", gest_note: "اسحب من حافة الشاشة للرجوع. في التمرير العمودي: اسحب فقاعة جانباً لنسخ نصها.", block_note: "الحظر يوقف المراسلة مع هذا الصديق. سيُطلب تأكيدك قبل التنفيذ.", copied: "تم النسخ", today: "اليوم", yesterday: "أمس", search: "بحث في المحادثة", s_ph: "ابحث في الرسائل...", s_date: "التاريخ", s_from: "من الساعة", s_to: "إلى الساعة", s_topic: "الموضوع (Topic)", s_type: "النوع", t_all: "الكل", t_text: "نصوص", t_img: "صور", t_file: "ملفات", s_clear: "مسح الفلاتر", s_count: "نتيجة", s_topic_help: "الموضوع هو وسم تكتبه داخل الرسالة ويبدأ بعلامة # مثل #عمل أو #سفر. كل وسم موجود في هذه المحادثة يظهر هنا كزر. اضغط عليه لعرض الرسائل التي تحمل هذا الوسم فقط.", s_notopics: "لا توجد وسوم بعد. أضف وسماً داخل أي رسالة، مثل #عمل، وسيظهر هنا.", s_note: "يشمل آخر 200 رسالة محمّلة في المحادثة.", msg_actions: "إجراءات الرسالة", m_copy: "نسخ", m_select: "تحديد", m_delete: "حذف", selected: "المحدد:", only_own: "يمكنك حذف رسائلك فقط.", del_n: "حذف الرسائل المحددة؟ العدد: ", cancel: "إلغاء", tab_display: "العرض والخطوط", tab_nav: "التنقل", tab_priv: "الخصوصية والحظر", tab_snd: "الصوت والإشعارات", blocked: "الأصدقاء المحظورون", no_blocked: "لا يوجد أصدقاء محظورون.", unblock: "إلغاء الحظر", unblock_ask: "إلغاء الحظر عن ", rs_blue: "أشعة زرقاء باردة (Cool Blue X-Ray)", rs_mono: "أشعة أحادية اللون (X-Ray Monochrome)", rs_green: "أخضر نيون", rs_pink: "وردي نيون حار", rs_violet: "بنفسجي نيون", rs_warm: "توهج دافئ (ذهبي وأحمر)", rs_glasses: "أزرق عميق ونظارة صفراء نيون", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "الحروف التفاعلية", hv_next: "الهدف التالي:", hv_note_count: "يُحتسب ما ترسله أنت فقط، بحد أقصى 20 حرفاً لكل رسالة.", hv_letters: "تفصيل الحروف", hv_milestones: "المحطات", hv_perks: "الميزات المؤقتة", hv_perk_m: "ميزة المليون", hv_until: "حتى", hv_folder: "مجلد Hive", hv_images: "الصور", hv_texts: "النصوص", hv_other: "ملفات أخرى", hv_empty: "المجلد فارغ.", hv_delete: "حذف", hv_open: "فتح", hv_save: "حفظ في Hive Store", hv_saved: "تم الحفظ في Hive Store", sec_title: "رقم الأمان", sec_note: "قارن هذه الأرقام مع صديقك صوتياً أو وجهاً لوجه (وليس عبر هذه المحادثة). إن تطابقت فلا أحد يتنصّت على محادثتكما.", sec_ok: "موثّق ✓", sec_no: "غير موثّق بعد", sec_changed: "⚠ تغيّر الرقم منذ التوثيق: قد يكون مفتاح الصديق تغيّر أو استُبدل. تأكد منه قبل المتابعة.", sec_nokey: "لا يوجد بعد مفتاح تشفير لهذا الصديق أو لحسابك على هذا الجهاز. فعّل التشفير بإدخال كود الاسترجاع، وأعد إضافة الصديق إن لزم.", sec_mark: "تطابقت الأرقام: وثّق", sec_unmark: "إلغاء التوثيق", hl_stop: "إيقاف الحروف التفاعلية", hl_stopped: "أُوقفت الحروف التفاعلية. أعد تشغيلها من الإعدادات.", hv_live: "تفاعل الحروف في المحادثة", hv_live_note: "إيقافه يوقف تلوين الحروف داخل المحادثة فقط. العدّاد يواصل العمل في الخلفية ونتائجه في Hive Store.", hv_100: "وصلت إلى 100 حرف تفاعلي!", hv_gift: "بلغت {n} حرفاً تفاعلياً. هديتك قادمة قريباً.", hv_mil: "بلغت مليون حرف! فُعّلت ميزة كبيرة لمدة 7 أيام (التفاصيل لاحقاً).", hv_test: "تجربة مؤقتة (للاختبار فقط)" },
+    w_msg: "أهلاً بك في IBeeFree. ننصحك بزيارة صفحة About للتعرف على التطبيق.", w_open: "فتح About", w_later: "ذكّرني لاحقاً", w_ok: "فهمت", w_thanks: "✓ تم. شكراً لك", reading: "Reading Mode", reading_note: "يعمل داخل المحادثات فقط: تظهر الرسائل من الطرفين كأنها مكتوبة على ورقة أشعة طبية. لا يغيّر ثيمات التطبيق ولا يتأثر بها.", smaller: "أصغر", normal: "عادي", larger: "أكبر", layoutw: "عرض الواجهة الحالي:", sz_before: "قبل", sz_now: "الآن", sz_sample: "نص تجريبي للتحقق من الحجم", wh_title: "عجلة النص", wh_on: "العجلة السداسية العائمة", wh_reset: "إعادة العجلة لمكانها", wh_select: "تحديد", wh_hive: "مخزن العسل", wh_copy: "نسخ", wh_translate: "ترجمة", wh_undo: "تراجع", wh_paste: "لصق", wh_marker: "تلوين", wh_cut: "قص", wh_hint_tap: "المس رسالة أو حدّد نصاً أولاً.", wh_cut_hint: "القص يعمل في حقل الكتابة. تم نسخ النص.", wh_paste_denied: "منع المتصفح اللصق. اضغط مطولاً في حقل الكتابة.", wh_marker_hint: "التلوين يعمل على نص الرسائل.", wh_clear: "إزالة التلوين", wh_left: "يسار", wh_right: "يمين", wh_undo_l: "حرف بحرف", wh_undo_s: "هذه المرحلة", wh_undo_a: "الكل", wh_free: "حر", wh_ruler: "مسطرة", wh_nothing: "لا يوجد ما يُتراجع عنه", hv_nomatch: "لا يوجد في هذه الرسالة محتوى يناسب هذه الوجهة.", hv_notepad: "مفكرة", hv_gallery: "معرض", hv_video: "فيديو", hv_files: "ملفات", hv_videos: "الفيديو", btn_side: "مكان أزرار الإرسال والملفات", side_right: "يمين", side_left: "يسار", chat_set: "إعدادات المحادثة", quick: "تحكم سريع", flow: "تدفق الكلام", flow_down: "من الأعلى للأسفل (الأقدم أولاً)", flow_up: "الأحدث في الأعلى", browse: "نمط التصفح", m_vertical: "تمرير عمودي", m_horizontal: "تمرير أفقي", m_side: "تقليب جانبي (حسب اتجاه اللغة)", m_notepad: "تقليب للأعلى كالمفكرة", gest: "إيماءات السحب", gest_note: "اسحب من حافة الشاشة للرجوع. في التمرير العمودي: اسحب فقاعة جانباً لنسخ نصها.", block_note: "الحظر يوقف المراسلة مع هذا الصديق. سيُطلب تأكيدك قبل التنفيذ.", copied: "تم النسخ", today: "اليوم", yesterday: "أمس", search: "بحث في المحادثة", s_ph: "ابحث في الرسائل...", s_date: "التاريخ", s_from: "من الساعة", s_to: "إلى الساعة", s_topic: "الموضوع (Topic)", s_type: "النوع", t_all: "الكل", t_text: "نصوص", t_img: "صور", t_file: "ملفات", s_clear: "مسح الفلاتر", s_count: "نتيجة", s_topic_help: "الموضوع هو وسم تكتبه داخل الرسالة ويبدأ بعلامة # مثل #عمل أو #سفر. كل وسم موجود في هذه المحادثة يظهر هنا كزر. اضغط عليه لعرض الرسائل التي تحمل هذا الوسم فقط.", s_notopics: "لا توجد وسوم بعد. أضف وسماً داخل أي رسالة، مثل #عمل، وسيظهر هنا.", s_note: "يشمل آخر 200 رسالة محمّلة في المحادثة.", msg_actions: "إجراءات الرسالة", m_copy: "نسخ", m_select: "تحديد", m_delete: "حذف", selected: "المحدد:", only_own: "يمكنك حذف رسائلك فقط.", del_n: "حذف الرسائل المحددة؟ العدد: ", cancel: "إلغاء", tab_display: "العرض والخطوط", tab_nav: "التنقل", tab_priv: "الخصوصية والحظر", tab_snd: "الصوت والإشعارات", blocked: "الأصدقاء المحظورون", no_blocked: "لا يوجد أصدقاء محظورون.", unblock: "إلغاء الحظر", unblock_ask: "إلغاء الحظر عن ", rs_blue: "أشعة زرقاء باردة (Cool Blue X-Ray)", rs_mono: "أشعة أحادية اللون (X-Ray Monochrome)", rs_green: "أخضر نيون", rs_pink: "وردي نيون حار", rs_violet: "بنفسجي نيون", rs_warm: "توهج دافئ (ذهبي وأحمر)", rs_glasses: "أزرق عميق ونظارة صفراء نيون", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "الحروف التفاعلية", hv_next: "الهدف التالي:", hv_note_count: "يُحتسب ما ترسله أنت فقط، بحد أقصى 20 حرفاً لكل رسالة.", hv_letters: "تفصيل الحروف", hv_milestones: "المحطات", hv_perks: "الميزات المؤقتة", hv_perk_m: "ميزة المليون", hv_until: "حتى", hv_folder: "مجلد Hive", hv_images: "الصور", hv_texts: "النصوص", hv_other: "ملفات أخرى", hv_empty: "المجلد فارغ.", hv_delete: "حذف", hv_open: "فتح", hv_save: "حفظ في Hive Store", hv_saved: "تم الحفظ في Hive Store", hl_stop: "إيقاف الحروف التفاعلية", hl_stopped: "أُوقفت الحروف التفاعلية. أعد تشغيلها من الإعدادات.", hv_live: "تفاعل الحروف في المحادثة", hv_live_note: "إيقافه يوقف تلوين الحروف داخل المحادثة فقط. العدّاد يواصل العمل في الخلفية ونتائجه في Hive Store.", hv_100: "وصلت إلى 100 حرف تفاعلي!", hv_gift: "بلغت {n} حرفاً تفاعلياً. هديتك قادمة قريباً.", hv_mil: "بلغت مليون حرف! فُعّلت ميزة كبيرة لمدة 7 أيام (التفاصيل لاحقاً).", hv_test: "تجربة مؤقتة (للاختبار فقط)" },
   en: { bx_app: "Appearance & Themes", bx_text: "Text & Fonts", bx_snd: "Sound & Notifications", bx_size: "Size & Animation", bx_priv: "Privacy & Names",
     dark: "Dark mode", bright: "In-app brightness", themes: "Themes", themes_note: "These options are independent of the phone's settings.",
     scale: "Resize", fit360: "Fit 360dp", fontfine: "Font fine-tuning", dflt: "Default", anim: "Animation", a_full: "Full", a_fast: "Fast", a_off: "Off",
     myname: "My name", left: "Name changes left: ", limit: "Limit reached: only 3 name changes.", save: "Save", gen: "Name generator", owner: "Owner / Admin",
     mystatus: "My status", st_auto: "Auto", st_busy: "Busy", allow: "Let friends nickname me", friends: "Friend nicknames", nick: "Nickname", nick_ask: "Type the nickname (leave empty to clear):",
     nick_locked: "This friend hasn't allowed nicknames yet.", p_on: "Online", p_busy: "Busy", p_off: "Offline",
-    w_msg: "Welcome to IBeeFree. We recommend visiting the About page to get to know the app.", w_open: "Open About", w_later: "Remind me later", w_ok: "Got it", w_thanks: "✓ Done. Thank you", reading: "Reading Mode", reading_note: "Works inside chats only: messages from both sides look written on a medical X-ray sheet. It never changes the app themes and is not affected by them.", smaller: "Smaller", normal: "Normal", larger: "Larger", layoutw: "Current layout width:", sz_before: "Before", sz_now: "Now", sz_sample: "Sample text to check the size", wh_title: "Text wheel", wh_on: "Floating hexagonal wheel", wh_reset: "Reset wheel position", wh_select: "Select", wh_hive: "Hive Store", wh_copy: "Copy", wh_translate: "Translate", wh_undo: "Undo", wh_paste: "Paste", wh_marker: "Marker", wh_cut: "Cut", wh_hint_tap: "Tap a message or select text first.", wh_cut_hint: "Cut works in the input box. The text was copied.", wh_paste_denied: "The browser blocked pasting. Long-press in the input box.", wh_marker_hint: "Marker works on message text.", wh_clear: "Clear marks", wh_left: "Left", wh_right: "Right", wh_undo_l: "Letter", wh_undo_s: "This stage", wh_undo_a: "All", wh_free: "Free", wh_ruler: "Ruler", wh_nothing: "Nothing to undo", hv_nomatch: "This message has no content for that destination.", hv_notepad: "Notepad", hv_gallery: "Gallery", hv_video: "Video", hv_files: "Files", hv_videos: "Videos", btn_side: "Side of the Send and Files buttons", side_right: "Right", side_left: "Left", chat_set: "Chat settings", quick: "Quick controls", flow: "Conversation flow", flow_down: "Top to bottom (oldest first)", flow_up: "Newest on top", browse: "Browse mode", m_vertical: "Vertical scroll", m_horizontal: "Horizontal scroll", m_side: "Side flip (follows language direction)", m_notepad: "Flip up like a notepad", gest: "Swipe gestures", gest_note: "Swipe from the screen edge to go back. In vertical scroll: swipe a bubble sideways to copy its text.", block_note: "Blocking stops messaging with this friend. You will be asked to confirm.", copied: "Copied", today: "Today", yesterday: "Yesterday", search: "Search in chat", s_ph: "Search messages...", s_date: "Date", s_from: "From time", s_to: "To time", s_topic: "Topic", s_type: "Type", t_all: "All", t_text: "Text", t_img: "Images", t_file: "Files", s_clear: "Clear filters", s_count: "results", s_topic_help: "A topic is a tag you type inside a message, starting with # (for example #work or #travel). Every tag found in this chat appears here as a button. Tap one to show only the messages with that tag.", s_notopics: "No tags yet. Add one inside any message, like #work, and it will appear here.", s_note: "Covers the latest 200 messages loaded in the chat.", msg_actions: "Message actions", m_copy: "Copy", m_select: "Select", m_delete: "Delete", selected: "Selected:", only_own: "You can delete your own messages only.", del_n: "Delete the selected messages? Count: ", cancel: "Cancel", tab_display: "Display & Fonts", tab_nav: "Navigation", tab_priv: "Privacy & Blocking", tab_snd: "Sound & Notifications", blocked: "Blocked friends", no_blocked: "No blocked friends.", unblock: "Unblock", unblock_ask: "Unblock ", rs_blue: "Cool Blue X-Ray", rs_mono: "X-Ray Monochrome", rs_green: "Neon Green", rs_pink: "Neon Hot Pink", rs_violet: "Neon Violet", rs_warm: "Dual Warm Glow", rs_glasses: "Deep Blue & Neon Yellow", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Interactive letters", hv_next: "Next goal:", hv_note_count: "Only what you send is counted, up to 20 letters per message.", hv_letters: "Letter breakdown", hv_milestones: "Milestones", hv_perks: "Temporary perks", hv_perk_m: "Million perk", hv_until: "until", hv_folder: "Hive folder", hv_images: "Images", hv_texts: "Texts", hv_other: "Other files", hv_empty: "The folder is empty.", hv_delete: "Delete", hv_open: "Open", hv_save: "Save to Hive Store", hv_saved: "Saved to Hive Store", sec_title: "Security number", sec_note: "Compare these numbers with your friend by voice or in person (not through this chat). If they match, nobody is eavesdropping on your conversation.", sec_ok: "Verified ✓", sec_no: "Not verified yet", sec_changed: "⚠ The number changed since you verified it: your friend's key may have changed or been replaced. Check it before continuing.", sec_nokey: "There is no encryption key yet for this friend or for your account on this device. Turn on encryption by entering your recovery code, and re-add the friend if needed.", sec_mark: "Numbers match: verify", sec_unmark: "Remove verification", hl_stop: "Stop interactive letters", hl_stopped: "Interactive letters stopped. Turn them back on in Settings.", hv_live: "Letter interaction in chat", hv_live_note: "Turning it off stops coloring letters inside the chat only. The counter keeps running in the background and its results go to Hive Store.", hv_100: "You reached 100 interactive letters!", hv_gift: "You reached {n} interactive letters. Your gift is coming soon.", hv_mil: "You reached one million letters! A big feature is unlocked for 7 days (details later).", hv_test: "Temporary test (for testing only)" },
+    w_msg: "Welcome to IBeeFree. We recommend visiting the About page to get to know the app.", w_open: "Open About", w_later: "Remind me later", w_ok: "Got it", w_thanks: "✓ Done. Thank you", reading: "Reading Mode", reading_note: "Works inside chats only: messages from both sides look written on a medical X-ray sheet. It never changes the app themes and is not affected by them.", smaller: "Smaller", normal: "Normal", larger: "Larger", layoutw: "Current layout width:", sz_before: "Before", sz_now: "Now", sz_sample: "Sample text to check the size", wh_title: "Text wheel", wh_on: "Floating hexagonal wheel", wh_reset: "Reset wheel position", wh_select: "Select", wh_hive: "Hive Store", wh_copy: "Copy", wh_translate: "Translate", wh_undo: "Undo", wh_paste: "Paste", wh_marker: "Marker", wh_cut: "Cut", wh_hint_tap: "Tap a message or select text first.", wh_cut_hint: "Cut works in the input box. The text was copied.", wh_paste_denied: "The browser blocked pasting. Long-press in the input box.", wh_marker_hint: "Marker works on message text.", wh_clear: "Clear marks", wh_left: "Left", wh_right: "Right", wh_undo_l: "Letter", wh_undo_s: "This stage", wh_undo_a: "All", wh_free: "Free", wh_ruler: "Ruler", wh_nothing: "Nothing to undo", hv_nomatch: "This message has no content for that destination.", hv_notepad: "Notepad", hv_gallery: "Gallery", hv_video: "Video", hv_files: "Files", hv_videos: "Videos", btn_side: "Side of the Send and Files buttons", side_right: "Right", side_left: "Left", chat_set: "Chat settings", quick: "Quick controls", flow: "Conversation flow", flow_down: "Top to bottom (oldest first)", flow_up: "Newest on top", browse: "Browse mode", m_vertical: "Vertical scroll", m_horizontal: "Horizontal scroll", m_side: "Side flip (follows language direction)", m_notepad: "Flip up like a notepad", gest: "Swipe gestures", gest_note: "Swipe from the screen edge to go back. In vertical scroll: swipe a bubble sideways to copy its text.", block_note: "Blocking stops messaging with this friend. You will be asked to confirm.", copied: "Copied", today: "Today", yesterday: "Yesterday", search: "Search in chat", s_ph: "Search messages...", s_date: "Date", s_from: "From time", s_to: "To time", s_topic: "Topic", s_type: "Type", t_all: "All", t_text: "Text", t_img: "Images", t_file: "Files", s_clear: "Clear filters", s_count: "results", s_topic_help: "A topic is a tag you type inside a message, starting with # (for example #work or #travel). Every tag found in this chat appears here as a button. Tap one to show only the messages with that tag.", s_notopics: "No tags yet. Add one inside any message, like #work, and it will appear here.", s_note: "Covers the latest 200 messages loaded in the chat.", msg_actions: "Message actions", m_copy: "Copy", m_select: "Select", m_delete: "Delete", selected: "Selected:", only_own: "You can delete your own messages only.", del_n: "Delete the selected messages? Count: ", cancel: "Cancel", tab_display: "Display & Fonts", tab_nav: "Navigation", tab_priv: "Privacy & Blocking", tab_snd: "Sound & Notifications", blocked: "Blocked friends", no_blocked: "No blocked friends.", unblock: "Unblock", unblock_ask: "Unblock ", rs_blue: "Cool Blue X-Ray", rs_mono: "X-Ray Monochrome", rs_green: "Neon Green", rs_pink: "Neon Hot Pink", rs_violet: "Neon Violet", rs_warm: "Dual Warm Glow", rs_glasses: "Deep Blue & Neon Yellow", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Interactive letters", hv_next: "Next goal:", hv_note_count: "Only what you send is counted, up to 20 letters per message.", hv_letters: "Letter breakdown", hv_milestones: "Milestones", hv_perks: "Temporary perks", hv_perk_m: "Million perk", hv_until: "until", hv_folder: "Hive folder", hv_images: "Images", hv_texts: "Texts", hv_other: "Other files", hv_empty: "The folder is empty.", hv_delete: "Delete", hv_open: "Open", hv_save: "Save to Hive Store", hv_saved: "Saved to Hive Store", hl_stop: "Stop interactive letters", hl_stopped: "Interactive letters stopped. Turn them back on in Settings.", hv_live: "Letter interaction in chat", hv_live_note: "Turning it off stops coloring letters inside the chat only. The counter keeps running in the background and its results go to Hive Store.", hv_100: "You reached 100 interactive letters!", hv_gift: "You reached {n} interactive letters. Your gift is coming soon.", hv_mil: "You reached one million letters! A big feature is unlocked for 7 days (details later).", hv_test: "Temporary test (for testing only)" },
   fr: { bx_app: "Apparence et thèmes", bx_text: "Textes et polices", bx_snd: "Son et notifications", bx_size: "Taille et animation", bx_priv: "Confidentialité et noms",
     dark: "Mode sombre", bright: "Luminosité dans l'app", themes: "Thèmes", themes_note: "Ces options sont indépendantes des réglages du téléphone.",
     scale: "Redimensionner", fit360: "Adapter à 360dp", fontfine: "Réglage fin de la police", dflt: "Par défaut", anim: "Animation", a_full: "Complète", a_fast: "Rapide", a_off: "Désactivée",
     myname: "Mon nom", left: "Changements de nom restants : ", limit: "Limite atteinte : 3 changements seulement.", save: "Enregistrer", gen: "Générateur de noms", owner: "Propriétaire / Admin",
     mystatus: "Mon statut", st_auto: "Auto", st_busy: "Occupé", allow: "Autoriser mes amis à me surnommer", friends: "Surnoms des amis", nick: "Surnom", nick_ask: "Écrivez le surnom (vide pour effacer) :",
     nick_locked: "Cet ami n'a pas encore autorisé les surnoms.", p_on: "En ligne", p_busy: "Occupé", p_off: "Hors ligne",
-    w_msg: "Bienvenue sur IBeeFree. Nous vous conseillons de visiter la page About pour découvrir l'application.", w_open: "Ouvrir About", w_later: "Me le rappeler plus tard", w_ok: "Compris", w_thanks: "✓ Fait. Merci", reading: "Reading Mode", reading_note: "Fonctionne uniquement dans les discussions : les messages des deux côtés semblent écrits sur une radiographie. Il ne modifie pas les thèmes de l'application et n'en dépend pas.", smaller: "Plus petit", normal: "Normal", larger: "Plus grand", layoutw: "Largeur actuelle de l'interface :", sz_before: "Avant", sz_now: "Maintenant", sz_sample: "Texte d'essai pour vérifier la taille", wh_title: "Roue de texte", wh_on: "Roue hexagonale flottante", wh_reset: "Réinitialiser la position", wh_select: "Sélect.", wh_hive: "Hive Store", wh_copy: "Copier", wh_translate: "Traduire", wh_undo: "Annuler", wh_paste: "Coller", wh_marker: "Surligner", wh_cut: "Couper", wh_hint_tap: "Touchez un message ou sélectionnez du texte.", wh_cut_hint: "Couper fonctionne dans la zone de saisie. Le texte a été copié.", wh_paste_denied: "Le navigateur a bloqué le collage. Appui long dans la zone de saisie.", wh_marker_hint: "Le surlignage fonctionne sur le texte des messages.", wh_clear: "Effacer le surlignage", wh_left: "Gauche", wh_right: "Droite", wh_undo_l: "Lettre", wh_undo_s: "Cette étape", wh_undo_a: "Tout", wh_free: "Libre", wh_ruler: "Règle", wh_nothing: "Rien à annuler", hv_nomatch: "Ce message n'a pas de contenu pour cette destination.", hv_notepad: "Bloc-notes", hv_gallery: "Galerie", hv_video: "Vidéo", hv_files: "Fichiers", hv_videos: "Vidéos", btn_side: "Côté des boutons Envoyer et Fichiers", side_right: "Droite", side_left: "Gauche", chat_set: "Paramètres de la discussion", quick: "Contrôles rapides", flow: "Flux de la conversation", flow_down: "De haut en bas (plus ancien d'abord)", flow_up: "Plus récent en haut", browse: "Mode de navigation", m_vertical: "Défilement vertical", m_horizontal: "Défilement horizontal", m_side: "Pages latérales (selon la langue)", m_notepad: "Pages vers le haut (bloc-notes)", gest: "Gestes de balayage", gest_note: "Balayez depuis le bord de l'écran pour revenir. En défilement vertical : balayez une bulle pour copier son texte.", block_note: "Le blocage arrête les messages avec cet ami. Une confirmation sera demandée.", copied: "Copié", today: "Aujourd'hui", yesterday: "Hier", search: "Rechercher dans la discussion", s_ph: "Rechercher des messages...", s_date: "Date", s_from: "De (heure)", s_to: "À (heure)", s_topic: "Sujet (Topic)", s_type: "Type", t_all: "Tout", t_text: "Textes", t_img: "Images", t_file: "Fichiers", s_clear: "Effacer les filtres", s_count: "résultats", s_topic_help: "Un sujet est une étiquette que vous écrivez dans un message, commençant par # (par exemple #travail ou #voyage). Chaque étiquette trouvée dans cette discussion apparaît ici comme un bouton. Touchez-en un pour n'afficher que les messages portant cette étiquette.", s_notopics: "Aucune étiquette pour l'instant. Ajoutez-en une dans un message, par exemple #travail, et elle apparaîtra ici.", s_note: "Couvre les 200 derniers messages chargés.", msg_actions: "Actions du message", m_copy: "Copier", m_select: "Sélectionner", m_delete: "Supprimer", selected: "Sélection :", only_own: "Vous ne pouvez supprimer que vos messages.", del_n: "Supprimer les messages sélectionnés ? Nombre : ", cancel: "Annuler", tab_display: "Affichage et polices", tab_nav: "Navigation", tab_priv: "Confidentialité et blocage", tab_snd: "Son et notifications", blocked: "Amis bloqués", no_blocked: "Aucun ami bloqué.", unblock: "Débloquer", unblock_ask: "Débloquer ", rs_blue: "Rayons X bleu froid", rs_mono: "Rayons X monochrome", rs_green: "Vert néon", rs_pink: "Rose vif néon", rs_violet: "Violet néon", rs_warm: "Lueur chaude (or et rouge)", rs_glasses: "Bleu profond et jaune néon", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Lettres interactives", hv_next: "Prochain objectif :", hv_note_count: "Seul ce que vous envoyez est compté, jusqu'à 20 lettres par message.", hv_letters: "Détail des lettres", hv_milestones: "Étapes", hv_perks: "Avantages temporaires", hv_perk_m: "Avantage du million", hv_until: "jusqu'au", hv_folder: "Dossier Hive", hv_images: "Images", hv_texts: "Textes", hv_other: "Autres fichiers", hv_empty: "Le dossier est vide.", hv_delete: "Supprimer", hv_open: "Ouvrir", hv_save: "Enregistrer dans Hive Store", hv_saved: "Enregistré dans Hive Store", sec_title: "Numéro de sécurité", sec_note: "Comparez ces numéros avec votre ami par la voix ou en personne (pas via cette discussion). S'ils correspondent, personne n'espionne votre conversation.", sec_ok: "Vérifié ✓", sec_no: "Pas encore vérifié", sec_changed: "⚠ Le numéro a changé depuis la vérification : la clé de votre ami a peut-être changé ou été remplacée. Vérifiez avant de continuer.", sec_nokey: "Aucune clé de chiffrement pour cet ami ou pour votre compte sur cet appareil. Activez le chiffrement avec votre code de récupération et ajoutez à nouveau l'ami si besoin.", sec_mark: "Les numéros correspondent : vérifier", sec_unmark: "Retirer la vérification", hl_stop: "Arrêter les lettres interactives", hl_stopped: "Lettres interactives arrêtées. Réactivez-les dans les Réglages.", hv_live: "Interaction des lettres dans la discussion", hv_live_note: "La désactiver arrête seulement la coloration des lettres dans la discussion. Le compteur continue en arrière-plan et ses résultats vont dans Hive Store.", hv_100: "Vous avez atteint 100 lettres interactives !", hv_gift: "Vous avez atteint {n} lettres interactives. Votre cadeau arrive bientôt.", hv_mil: "Vous avez atteint un million de lettres ! Une grande fonction est débloquée pour 7 jours (détails plus tard).", hv_test: "Test temporaire (pour essai seulement)" }
+    w_msg: "Bienvenue sur IBeeFree. Nous vous conseillons de visiter la page About pour découvrir l'application.", w_open: "Ouvrir About", w_later: "Me le rappeler plus tard", w_ok: "Compris", w_thanks: "✓ Fait. Merci", reading: "Reading Mode", reading_note: "Fonctionne uniquement dans les discussions : les messages des deux côtés semblent écrits sur une radiographie. Il ne modifie pas les thèmes de l'application et n'en dépend pas.", smaller: "Plus petit", normal: "Normal", larger: "Plus grand", layoutw: "Largeur actuelle de l'interface :", sz_before: "Avant", sz_now: "Maintenant", sz_sample: "Texte d'essai pour vérifier la taille", wh_title: "Roue de texte", wh_on: "Roue hexagonale flottante", wh_reset: "Réinitialiser la position", wh_select: "Sélect.", wh_hive: "Hive Store", wh_copy: "Copier", wh_translate: "Traduire", wh_undo: "Annuler", wh_paste: "Coller", wh_marker: "Surligner", wh_cut: "Couper", wh_hint_tap: "Touchez un message ou sélectionnez du texte.", wh_cut_hint: "Couper fonctionne dans la zone de saisie. Le texte a été copié.", wh_paste_denied: "Le navigateur a bloqué le collage. Appui long dans la zone de saisie.", wh_marker_hint: "Le surlignage fonctionne sur le texte des messages.", wh_clear: "Effacer le surlignage", wh_left: "Gauche", wh_right: "Droite", wh_undo_l: "Lettre", wh_undo_s: "Cette étape", wh_undo_a: "Tout", wh_free: "Libre", wh_ruler: "Règle", wh_nothing: "Rien à annuler", hv_nomatch: "Ce message n'a pas de contenu pour cette destination.", hv_notepad: "Bloc-notes", hv_gallery: "Galerie", hv_video: "Vidéo", hv_files: "Fichiers", hv_videos: "Vidéos", btn_side: "Côté des boutons Envoyer et Fichiers", side_right: "Droite", side_left: "Gauche", chat_set: "Paramètres de la discussion", quick: "Contrôles rapides", flow: "Flux de la conversation", flow_down: "De haut en bas (plus ancien d'abord)", flow_up: "Plus récent en haut", browse: "Mode de navigation", m_vertical: "Défilement vertical", m_horizontal: "Défilement horizontal", m_side: "Pages latérales (selon la langue)", m_notepad: "Pages vers le haut (bloc-notes)", gest: "Gestes de balayage", gest_note: "Balayez depuis le bord de l'écran pour revenir. En défilement vertical : balayez une bulle pour copier son texte.", block_note: "Le blocage arrête les messages avec cet ami. Une confirmation sera demandée.", copied: "Copié", today: "Aujourd'hui", yesterday: "Hier", search: "Rechercher dans la discussion", s_ph: "Rechercher des messages...", s_date: "Date", s_from: "De (heure)", s_to: "À (heure)", s_topic: "Sujet (Topic)", s_type: "Type", t_all: "Tout", t_text: "Textes", t_img: "Images", t_file: "Fichiers", s_clear: "Effacer les filtres", s_count: "résultats", s_topic_help: "Un sujet est une étiquette que vous écrivez dans un message, commençant par # (par exemple #travail ou #voyage). Chaque étiquette trouvée dans cette discussion apparaît ici comme un bouton. Touchez-en un pour n'afficher que les messages portant cette étiquette.", s_notopics: "Aucune étiquette pour l'instant. Ajoutez-en une dans un message, par exemple #travail, et elle apparaîtra ici.", s_note: "Couvre les 200 derniers messages chargés.", msg_actions: "Actions du message", m_copy: "Copier", m_select: "Sélectionner", m_delete: "Supprimer", selected: "Sélection :", only_own: "Vous ne pouvez supprimer que vos messages.", del_n: "Supprimer les messages sélectionnés ? Nombre : ", cancel: "Annuler", tab_display: "Affichage et polices", tab_nav: "Navigation", tab_priv: "Confidentialité et blocage", tab_snd: "Son et notifications", blocked: "Amis bloqués", no_blocked: "Aucun ami bloqué.", unblock: "Débloquer", unblock_ask: "Débloquer ", rs_blue: "Rayons X bleu froid", rs_mono: "Rayons X monochrome", rs_green: "Vert néon", rs_pink: "Rose vif néon", rs_violet: "Violet néon", rs_warm: "Lueur chaude (or et rouge)", rs_glasses: "Bleu profond et jaune néon", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Lettres interactives", hv_next: "Prochain objectif :", hv_note_count: "Seul ce que vous envoyez est compté, jusqu'à 20 lettres par message.", hv_letters: "Détail des lettres", hv_milestones: "Étapes", hv_perks: "Avantages temporaires", hv_perk_m: "Avantage du million", hv_until: "jusqu'au", hv_folder: "Dossier Hive", hv_images: "Images", hv_texts: "Textes", hv_other: "Autres fichiers", hv_empty: "Le dossier est vide.", hv_delete: "Supprimer", hv_open: "Ouvrir", hv_save: "Enregistrer dans Hive Store", hv_saved: "Enregistré dans Hive Store", hl_stop: "Arrêter les lettres interactives", hl_stopped: "Lettres interactives arrêtées. Réactivez-les dans les Réglages.", hv_live: "Interaction des lettres dans la discussion", hv_live_note: "La désactiver arrête seulement la coloration des lettres dans la discussion. Le compteur continue en arrière-plan et ses résultats vont dans Hive Store.", hv_100: "Vous avez atteint 100 lettres interactives !", hv_gift: "Vous avez atteint {n} lettres interactives. Votre cadeau arrive bientôt.", hv_mil: "Vous avez atteint un million de lettres ! Une grande fonction est débloquée pour 7 jours (détails plus tard).", hv_test: "Test temporaire (pour essai seulement)" }
 };
 const s9 = (k) => (S9[LANG] || S9.en)[k];
 
@@ -1356,8 +1370,13 @@ let myStatusPref = "auto", allowRenameMe = false, presOn = false;
 try { myStatusPref = localStorage.getItem("ibf_mystatus") === "busy" ? "busy" : "auto"; allowRenameMe = localStorage.getItem("ibf_allowrn") === "1"; } catch (_) {}
 async function writePresence(state) {
   if (!me || !db) return;
-  try { await setDoc(doc(db, "presence", me.uid), { pstate: state, pts: serverTimestamp(), allowRename: allowRenameMe }, { merge: true }); }
-  catch (e) { if (!writePresence.w) { writePresence.w = 1; console.warn("presence", e); } }
+  const ex = {};
+  if (!presExtraBlocked) { if (Object.keys(MYRCV).length) ex.rcv = MYRCV; if (SEEN_ON && Object.keys(MYSEEN).length) ex.seen = MYSEEN; }
+  try { await setDoc(doc(db, "presence", me.uid), { pstate: state, pts: serverTimestamp(), allowRename: allowRenameMe, ...ex }, { merge: true }); }
+  catch (e) {
+    if (Object.keys(ex).length) { presExtraBlocked = true; return writePresence(state); }
+    if (!writePresence.w) { writePresence.w = 1; console.warn("presence", e); }
+  }
 }
 const presTick = () => { if (me && !document.hidden) writePresence(myStatusPref === "busy" ? "busy" : "online"); };
 function startPresence() {
@@ -1373,7 +1392,7 @@ function presSync() {
     if (presSubs[id]) continue;
     presSubs[id] = onSnapshot(doc(db, "presence", id), (snap) => {
       const d = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : {};
-      PRES[id] = { state: d.pstate || "offline", ts: d.pts && d.pts.toMillis ? d.pts.toMillis() : 0, allowRename: d.allowRename === true };
+      PRES[id] = { state: d.pstate || "offline", ts: d.pts && d.pts.toMillis ? d.pts.toMillis() : 0, allowRename: d.allowRename === true, rcv: d.rcv || {}, seen: d.seen || {} }; setTimeout(refreshTicks, 0);
       renderContacts();
     }, () => { PRES[id] = { unknown: true }; renderContacts(); });
   }
@@ -1442,6 +1461,7 @@ function buildPrivacy(render) {
         allowRenameMe = !allowRenameMe; try { localStorage.setItem("ibf_allowrn", allowRenameMe ? "1" : "0"); } catch (_) {}
         writePresence(myStatusPref === "busy" ? "busy" : "online"); render();
       }, s9("allow"))),
+      mkBar(h("span", { class: "grow" }, TICKT("seenpref")), mkSwitch(SEEN_ON, () => { SEEN_ON = !SEEN_ON; try { localStorage.setItem("ibf_seen_off", SEEN_ON ? "0" : "1"); } catch (_) {} render(); }, TICKT("seenpref"))),
       h("h4", { class: "h4" }, s9("friends")),
       ...contacts.filter((c) => c.status === "accepted").map(friendRow)
     ];
@@ -1662,6 +1682,8 @@ function drawMsgs(box, items, c) {
   } else box.replaceChildren(...groups.flat());
   applyMarks(box, c);
   hvTint(box);
+  window.__chatCtx = { box, list: items, c };
+  placeSeenAvatars(box, items, c);
 }
 function scrollNewest(box) {
   const rtl = document.documentElement.dir === "rtl", end = CV.flow === "down";
@@ -1737,10 +1759,6 @@ function openChatSettings(c, redraw) {
     });
     const tfBtn = h("button", { type: "button", class: "sbox" }, mkBar(h("span", { class: "emb" }, "Aa"), h("span", { class: "grow" }, s9("bx_text")), h("span", { class: "chev" }, LANG === "ar" ? "‹" : "›")));
     tfBtn.addEventListener("click", openSettings);      // نفس نافذة النصوص والخطوط العامة (نفس TB و ibf_tb)
-    const peerPk = pkOf(c), myPk = E2.pk ? e2b64(E2.pk) : null;
-    const secSt = peerPk && myPk && typeof nacl !== "undefined" ? secStatus(c.id, safetyNumber(myPk, peerPk).join("")) : "none";
-    const secBtn = h("button", { type: "button", class: "sbox" }, mkBar(h("span", { class: "emb" }, "🔒"), h("span", { class: "grow" }, s9("sec_title") + (secSt === "ok" ? " ✓" : secSt === "changed" ? " ⚠" : "")), h("span", { class: "chev" }, LANG === "ar" ? "‹" : "›")));
-    secBtn.addEventListener("click", () => openSecurity(c));
     return [
       h("h3", {}, s9("chat_set") + " · " + (dispName(c) || t(32))),
       h("h4", { class: "h4" }, s9("quick")),
@@ -1751,8 +1769,6 @@ function openChatSettings(c, redraw) {
       rstyleChips(),
       h("h4", { class: "h4" }, s9("bx_text")),
       tfBtn,
-      h("h4", { class: "h4" }, s9("sec_title")),
-      secBtn,
       h("h4", { class: "h4" }, s9("flow")),
       h("div", { class: "chips" },
         arrowChip("down", s9("flow_down"), CV.flow === "down", () => apply(() => { CV.flow = "down"; })),
@@ -1775,9 +1791,9 @@ const HV_KEY = "ibf_hive";
 let HV = { total: 0, per: {}, reached: [], perks: [], live: true };
 try { Object.assign(HV, JSON.parse(localStorage.getItem(HV_KEY) || "{}")); } catch (_) {}
 const saveHV = () => { try { localStorage.setItem(HV_KEY, JSON.stringify(HV)); } catch (_) {} };
-const HV_RE = /re|[ibf]|[انحلر]/gi;                 // لاتينية: I B F RE | عربية: ا (مجردة فقط) ن ح ل ر
-const hvKey = (mt) => (/^[ا-ي]$/.test(mt) ? mt : mt.toLowerCase());
-const HV_MILESTONES = [100, 1000, 10000, 100000, 1000000];
+const HV_RE = /[ibfre]|[أنحلر]/gi;                 // لاتينية: I B F R E | عربية: أ (بهمزة فقط) ن ح ل ر
+const hvKey = (mt) => (/^[\u0621-\u064A]$/.test(mt) ? mt : mt.toLowerCase());
+const HV_MILESTONES = [1000, 10000, 100000, 1000000];   // حُذفت محطة 100؛ النحلة الطائرة والاسم الذهبي انتقلا إلى أول محطة
 const HIVE_TEST_BUTTONS = true;   // مؤقت: اجعلها false لإخفاء أزرار التجربة. لا تغيّر العدّاد ولا الميزات
 
 /* تلوين الحروف المستهدفة داخل نص الفقاعة (لا يؤثر على العدّاد) */
@@ -1829,27 +1845,42 @@ function hvCount(text) {
 }
 function hvMilestone(ms) {
   playNotificationSound("hive:milestone-" + ms, { always: true });      // فتحة صوت محجوزة وفارغة
-  if (ms === 100) { hiveCelebration(); return; }
+  if (ms === HV_MILESTONES[0]) { hiveCelebration(); return; }
   if (ms === 1000000) HV.perks.push({ id: "million", until: Date.now() + 7 * 864e5 });   // ميزة كبيرة مؤقتة: تُحدَّد لاحقاً
   hiveCard(ms);
 }
 
 /* النحلة الكرتونية الطائرة (شكل جنية صغيرة بهالة وجسيمات ضوء) تسكب العسل على اسم المستخدم */
-const BEE_SIZE = 96;   // حجم النحلة بالبكسل (قريب من حجم زر Add). غيّر الرقم لتكبيرها أو تصغيرها
-const BEE_SVG = '<svg class="hfx-bee" viewBox="0 0 140 140" aria-hidden="true"><defs>' +
-  '<linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset="1" stop-color="#BFE6FF" stop-opacity=".55"/></linearGradient>' +
-  '<radialGradient id="bg2" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#F7B500"/></radialGradient>' +
-  '<clipPath id="bc"><ellipse cx="70" cy="92" rx="29" ry="31"/></clipPath></defs>' +
-  '<g class="hfx-wl"><path d="M52 70C28 62 12 38 22 24c12-14 34 4 40 26z" fill="url(#wg)" stroke="#9FD8FF" stroke-width="2"/><path d="M50 60C38 52 30 40 30 34" stroke="#9FD8FF" stroke-width="1.2" fill="none"/></g>' +
-  '<g class="hfx-wr"><path d="M88 70c24-8 40-32 30-46-12-14-34 4-40 26z" fill="url(#wg)" stroke="#9FD8FF" stroke-width="2"/><path d="M90 60c12-8 20-20 20-26" stroke="#9FD8FF" stroke-width="1.2" fill="none"/></g>' +
-  '<ellipse cx="70" cy="92" rx="29" ry="31" fill="url(#bg2)"/><g clip-path="url(#bc)"><path d="M36 84h68M36 100h68M36 116h68" stroke="#3B2200" stroke-width="8"/></g><path d="M66 122l4 12 4-12z" fill="#3B2200"/>' +
-  '<circle cx="70" cy="52" r="27" fill="url(#bg2)"/>' +
-  '<path d="M56 30q-8-14-18-16M84 30q8-14 18-16" stroke="#3B2200" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-  '<path d="M38 5l2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="#FFF3A0" stroke="#F7B500"/><path d="M102 5l2.6 5.2 5.7.8-4.1 4 1 5.7-5.2-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="#FFF3A0" stroke="#F7B500"/>' +
-  '<ellipse cx="60" cy="50" rx="7.5" ry="9.5" fill="#fff"/><ellipse cx="80" cy="50" rx="7.5" ry="9.5" fill="#fff"/><circle cx="61.5" cy="52" r="5" fill="#2A1400"/><circle cx="78.5" cy="52" r="5" fill="#2A1400"/><circle cx="63" cy="49.5" r="1.8" fill="#fff"/><circle cx="80" cy="49.5" r="1.8" fill="#fff"/>' +
-  '<path d="M51 38q8-6 16-1M73 37q8-5 16 1" stroke="#3B2200" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-  '<path d="M58 62q12 14 24 0z" fill="#7A2A00"/><path d="M63 68q7 5 14 0q-7-3-14 0z" fill="#FF8FA3"/>' +
-  '<circle cx="50" cy="62" r="4.5" fill="#FF8FA3" fill-opacity=".65"/><circle cx="90" cy="62" r="4.5" fill="#FF8FA3" fill-opacity=".65"/></svg>';
+const BEE_SIZE = 170;   // حجم النحلة بالبكسل (قريب من حجم زر Add). غيّر الرقم لتكبيرها أو تصغيرها
+/* ===== النحلة الطائرة (مستوحاة من الفيديو): دبور مكتنز بفرو أصفر ووجه داكن وغبار ذهبي ===== */
+function buildBeeSvg() {
+  let fur = "";
+  for (let k = 0; k < 34; k++) {
+    const t = k / 34 * Math.PI * 2, x = 70 + Math.cos(t) * 35, y = 68 + Math.sin(t) * 33;
+    fur += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (5 + (k % 3)) + '"/>';
+  }
+  const dust = [[24, 120, 2.2], [40, 130, 1.6], [58, 126, 2.6], [78, 132, 1.8], [96, 124, 2.4], [112, 130, 1.5], [14, 104, 1.5], [124, 112, 2], [48, 114, 1.3], [92, 116, 1.4]]
+    .map((d, i) => '<circle class="hfx-dust" style="animation-delay:' + (i * 0.17).toFixed(2) + 's" cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '"/>').join("");
+  return '<svg class="hfx-bee" viewBox="0 0 140 140" aria-hidden="true"><defs>' +
+    '<linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".92"/><stop offset="1" stop-color="#CFE9F5" stop-opacity=".45"/></linearGradient>' +
+    '<radialGradient id="fg" cx="42%" cy="34%" r="72%"><stop offset="0" stop-color="#FFE66B"/><stop offset="1" stop-color="#F0AE00"/></radialGradient>' +
+    '<radialGradient id="hd" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#5a3a26"/><stop offset="1" stop-color="#1f120b"/></radialGradient>' +
+    '<linearGradient id="tr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".7"/><stop offset="1" stop-color="#FFD35A" stop-opacity="0"/></linearGradient></defs>' +
+    '<g class="hfx-wl"><path d="M58 62C30 58 6 38 14 22 24 6 52 22 64 50z" fill="url(#wg)" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/><path d="M56 60C36 52 24 40 22 30" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none"/><path d="M60 72C36 78 14 70 12 58 14 50 40 54 60 66z" fill="url(#wg)" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></g>' +
+    '<g class="hfx-wr"><path d="M82 62C110 58 134 38 126 22 116 6 88 22 76 50z" fill="url(#wg)" stroke="#fff" stroke-opacity=".7" stroke-width="1.6"/><path d="M84 60C104 52 116 40 118 30" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" fill="none"/><path d="M80 72C104 78 126 70 128 58 126 50 100 54 80 66z" fill="url(#wg)" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/></g>' +
+    '<path d="M52 96C44 104 42 112 46 118M60 100C56 110 56 116 60 122M88 100C92 110 92 116 88 122M96 96C104 104 106 112 102 118" stroke="#6b3a22" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+    '<ellipse cx="70" cy="104" rx="15" ry="9" fill="#f4efe4"/><path d="M56 100q14 6 28 0" stroke="#2a1a10" stroke-width="4" fill="none"/>' +
+    '<g fill="url(#fg)">' + fur + '</g><circle cx="70" cy="68" r="32" fill="url(#fg)"/>' +
+    '<circle cx="70" cy="68" r="25" fill="url(#hd)"/>' +
+    '<path d="M62 46Q56 28 44 22M78 46Q84 28 96 22" stroke="#3a2418" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="44" cy="22" r="2.8" fill="#3a2418"/><circle cx="96" cy="22" r="2.8" fill="#3a2418"/>' +
+    '<ellipse cx="60" cy="64" rx="8.5" ry="9.5" fill="#fbe9cf"/><ellipse cx="80" cy="64" rx="8.5" ry="9.5" fill="#fbe9cf"/>' +
+    '<circle cx="61" cy="65" r="6" fill="#c0701f"/><circle cx="79" cy="65" r="6" fill="#c0701f"/><circle cx="61.5" cy="65.5" r="3.6" fill="#1a0c05"/><circle cx="78.5" cy="65.5" r="3.6" fill="#1a0c05"/>' +
+    '<circle cx="63" cy="62.5" r="1.9" fill="#fff"/><circle cx="81" cy="62.5" r="1.9" fill="#fff"/>' +
+    '<path d="M61 78q9 10 18 0z" fill="#7a2a14"/><path d="M65 82q5 3 10 0q-5-2-10 0z" fill="#ff8fa3"/></svg>';
+}
+
+const BEE_SVG = buildBeeSvg();
+const BEE_VID = '<div class="hfx-bee hfx-vid"><video src="bee.mp4" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video></div>';
 function hiveOverlay(inner, ms, onClose) {
   const old = document.getElementById("hivefx"); if (old) old.remove();
   const ov = h("div", { id: "hivefx", class: "hivefx", role: "dialog" });
@@ -1865,16 +1896,18 @@ function hiveCelebration() {
   const parts = Array.from({ length: 22 }, (_, i) => '<i class="pt" style="--x:' + (6 + (i * 47) % 88) + '%;--d:' + ((i % 8) * 0.4).toFixed(2) + 's;--s:' + (3 + (i % 4) * 2) + 'px"></i>').join("");
   const stars = Array.from({ length: 10 }, (_, i) => { const a = i * 36 * Math.PI / 180, r = 62 + (i % 3) * 10; return '<i class="sp" style="left:' + (50 + Math.cos(a) * r).toFixed(1) + '%;top:' + (50 + Math.sin(a) * r).toFixed(1) + '%;--d:' + ((i % 5) * 0.28).toFixed(2) + 's"></i>'; }).join("");
   playNotificationSound("hive:bee-buzz", { always: true, action: "start" });          // فتحة صوت محجوزة وفارغة: طنين الرفرفة
-  const ov = hiveOverlay('<div class="hfx-stage"><div class="hfx-pts">' + parts + '</div><div class="hfx-flyer"><i class="hfx-aura"></i>' + BEE_SVG + stars + '</div>' +
+  const ov = hiveOverlay('<div class="hfx-stage"><div class="hfx-pts">' + parts + '</div><div class="hfx-flyer"><i class="hfx-aura"></i>' + BEE_VID + stars + '</div>' +
     '<svg class="hfx-stream" viewBox="0 0 20 80" aria-hidden="true"><path d="M10 0C10 20 6 40 10 62" stroke="#E8B53A" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="10" cy="68" r="6" fill="#E8B53A"/></svg>' +
     '<div class="hfx-name"><span class="hfx-base"></span><span class="hfx-coat"></span><i class="dr d1"></i><i class="dr d2"></i><i class="dr d3"></i></div><div class="hfx-msg"></div></div>', 7500,
     () => playNotificationSound("hive:bee-buzz", { always: true, action: "stop" }));
+  const bv = ov.querySelector(".hfx-vid video");
+  if (bv) { bv.addEventListener("error", () => { const w = bv.parentElement; if (w) w.outerHTML = BEE_SVG; }); try { const pr = bv.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (_) {} }
   ov.querySelector(".hfx-base").textContent = me.name || "";
   ov.querySelector(".hfx-coat").textContent = me.name || "";
-  ov.querySelector(".hfx-msg").textContent = s9("hv_100");
+  ov.querySelector(".hfx-msg").textContent = s9("hv_100").replace("100", HV_MILESTONES[0].toLocaleString("en"));
 }
 /* بعد بلوغ 100 حرف يصبح اسمك عسلياً ذهبياً دائماً */
-const myNameNode = () => h("span", { class: HV.reached.includes(100) ? "honeyname" : "" }, me.name || "");
+const myNameNode = () => h("span", { class: (HV.reached.includes(100) || HV.reached.includes(HV_MILESTONES[0])) ? "honeyname" : "" }, me.name || "");
 function hiveCard(ms) {
   const ov = hiveOverlay('<div class="hfx-stage"><div class="hfx-gift">🎁</div><div class="hfx-msg"></div></div>', 6000);
   ov.querySelector(".hfx-msg").textContent = ms === 1000000 ? s9("hv_mil") : s9("hv_gift").replace("{n}", ms.toLocaleString("en"));
@@ -1941,7 +1974,7 @@ function openHiveFolder(kind) {
 function buildHive() {
   const next = HV_MILESTONES.find((n) => n > HV.total);
   const prog = h("div", { class: "hprog" }, h("i", { style: "width:" + (next ? Math.min(100, Math.floor(HV.total / next * 100)) : 100) + "%" }));
-  const letters = [["i", "I"], ["b", "B"], ["f", "F"], ["re", "RE"], ["ا", "ا"], ["ن", "ن"], ["ح", "ح"], ["ل", "ل"], ["ر", "ر"]];
+  const letters = [["i", "I"], ["b", "B"], ["f", "F"], ["r", "R"], ["e", "E"], ["أ", "أ"], ["ن", "ن"], ["ح", "ح"], ["ل", "ل"], ["ر", "ر"]];
   const cnts = {};
   const folders = [["image", "hv_images", "🖼"], ["text", "hv_texts", "📝"], ["video", "hv_videos", "🎞"], ["other", "hv_other", "📦"]].map(([k, lk, ic]) => {
     const sp = h("span", { class: "hbadge", style: "margin:0" }, "…"); cnts[k] = sp;
@@ -1964,7 +1997,7 @@ function buildHive() {
     ...(perks.length ? [h("h4", { class: "h4" }, s9("hv_perks")), ...perks.map((p) => h("p", { class: "ns-note" }, s9("hv_perk_m") + " · " + s9("hv_until") + " " + new Date(p.until).toLocaleDateString(LANG === "ar" ? "ar-TN-u-nu-latn" : LANG)))] : []),
     ...(HIVE_TEST_BUTTONS ? [h("h4", { class: "h4" }, s9("hv_test")), h("div", { class: "chips" }, ...HV_MILESTONES.map((n) => {
       const b = h("button", { type: "button", class: "chip" }, "🐝 " + n.toLocaleString("en"));
-      b.addEventListener("click", () => { if (n === 100) hiveCelebration(); else hiveCard(n); });
+      b.addEventListener("click", () => { if (n === HV_MILESTONES[0]) hiveCelebration(); else hiveCard(n); });
       return b;
     }))] : []),
     h("h4", { class: "h4" }, s9("hv_folder")),
@@ -2824,7 +2857,12 @@ async function e2eePublish() {
   try {
     if (!E2.pk || !me || !me.code) return;
     const ref = doc(db, "codes", me.code), s = await getDoc(ref), mine = e2b64(E2.pk);
-    if (s.exists() && s.data().uid === me.uid && s.data().pk !== mine) await updateDoc(ref, { pk: mine });
+    if (s.exists() && s.data().uid === me.uid) {
+      const patch = {};
+      if (s.data().pk !== mine) patch.pk = mine;
+      if (Number.isInteger(me.av) && s.data().av !== me.av) patch.av = me.av;
+      if (Object.keys(patch).length) { await updateDoc(ref, patch); if (patch.av !== undefined) pushAvatar(me.av); }
+    }
   } catch (e) { console.warn("e2ee publish", e); }
 }
 let e2eeAsking = false;
@@ -2843,39 +2881,6 @@ async function e2eeAsk() {
 function pkOf(c) {
   const x = (typeof contacts !== "undefined" && contacts.find((z) => z.id === c.id)) || c;
   return x.pk || null;
-}
-/* ---- رقم الأمان: 30 رقماً من هاش المفتاحين العامين مرتبَين (واحد عند الطرفين). يقارنه الصديقان خارج التطبيق ---- */
-function safetyNumber(pkA64, pkB64) {
-  const a = e2un64(pkA64), b = e2un64(pkB64), lab = new TextEncoder().encode("ibeefree-safety-v1");
-  const [x, y] = pkA64 < pkB64 ? [a, b] : [b, a];
-  const buf = new Uint8Array(lab.length + x.length + y.length); buf.set(lab); buf.set(x, lab.length); buf.set(y, lab.length + x.length);
-  const hsh = nacl.hash(buf), g = [];       // SHA-512
-  for (let i = 0; i < 6; i++) { const v = ((hsh[i * 4] << 24) | (hsh[i * 4 + 1] << 16) | (hsh[i * 4 + 2] << 8) | hsh[i * 4 + 3]) >>> 0; g.push(String(v % 100000).padStart(5, "0")); }
-  return g;
-}
-const secLoad = () => { try { return JSON.parse(localStorage.getItem("ibf_sec") || "{}") || {}; } catch (_) { return {}; } };
-const secStatus = (uid, fp) => { const v = secLoad()[uid]; return !v ? "no" : v === fp ? "ok" : "changed"; };
-function openSecurity(c) {
-  if (document.getElementById("secsheet")) return;
-  const bg = h("div", { class: "sheetbg", id: "secsheet" }), close = () => bg.remove();
-  const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
-  const draw = () => {
-    const peer = pkOf(c), mine = E2.pk ? e2b64(E2.pk) : null;
-    const kids = [hback(close), h("h3", {}, s9("sec_title") + " · " + (dispName(c) || ""))];
-    if (!peer || !mine || typeof nacl === "undefined") kids.push(h("p", {}, s9("sec_nokey")));
-    else {
-      const g = safetyNumber(mine, peer), fp = g.join(""), st = secStatus(c.id, fp);
-      const box = h("div", { dir: "ltr", style: "font:700 26px/1.6 ui-monospace,monospace;letter-spacing:2px;text-align:center;padding:16px 30px;background:rgba(127,127,127,.15);clip-path:var(--hx);margin:10px 0" }, h("div", {}, g.slice(0, 3).join(" ")), h("div", {}, g.slice(3).join(" ")));
-      const stTxt = h("p", { style: "font-weight:800;color:" + (st === "ok" ? "#1a9a50" : st === "changed" ? "#c0392b" : "var(--muted)") }, st === "ok" ? s9("sec_ok") : st === "changed" ? s9("sec_changed") : s9("sec_no"));
-      const btn = h("button", { type: "button", class: "primary" }, st === "ok" ? s9("sec_unmark") : s9("sec_mark"));
-      btn.addEventListener("click", () => { const m = secLoad(); if (st === "ok") delete m[c.id]; else m[c.id] = fp; try { localStorage.setItem("ibf_sec", JSON.stringify(m)); } catch (_) {} draw(); });
-      kids.push(box, stTxt, h("p", { style: "color:var(--muted)" }, s9("sec_note")), btn);
-    }
-    sheet.replaceChildren(...kids);
-  };
-  draw();
-  bg.append(sheet); bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-  document.body.append(bg);
 }
 function e2eeEnc(text, theirPk) {
   const n = nacl.randomBytes(24), box = nacl.box(new TextEncoder().encode(text), n, e2un64(theirPk), E2.sk);
@@ -2990,6 +2995,137 @@ async function handleInvite() {
     if (!E2.sk) { alert(INV("needkey")); return; }
     openChat(await addFriend(code));
   } catch (e) { console.error(e); alert(e && e.message && !e.code ? e.message : t(46) + explain(e)); }
+}
+
+/* ===== صور رمزية: من صورتك المرجعية (إناث) ومن فيديو النحلة (ذكور)، مع إكسسوار لكل دور ===== */
+const AV_IMG = {"F": "data:image/jpeg;base64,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", "M1": "data:image/jpeg;base64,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", "M2": "data:image/jpeg;base64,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"};
+const AV_LIST = [
+  { ar: "عاملة", en: "Worker (she)", fr: "Ouvrière", img: "F", flip: 0, tint: "#FFB300", acc: "" },
+  { ar: "عامل", en: "Worker (he)", fr: "Ouvrier", img: "M1", flip: 0, tint: "#2D6CDF", acc: "bandana" },
+  { ar: "حاضنة", en: "Nurse (she)", fr: "Nourrice", img: "F", flip: 1, tint: "#14B8A6", acc: "nurse" },
+  { ar: "حاضن", en: "Nurse (he)", fr: "Nourricier", img: "M1", flip: 1, tint: "#22C55E", acc: "nurse1" },
+  { ar: "كشّافة", en: "Scout (she)", fr: "Éclaireuse", img: "F", flip: 0, tint: "#8B5CF6", acc: "goggles" },
+  { ar: "حارس", en: "Guard (he)", fr: "Gardien", img: "M2", flip: 0, tint: "#EF6C00", acc: "helmet" },
+  { ar: "ملكة", en: "Queen", fr: "Reine", img: "F", flip: 1, tint: "#EC4899", acc: "crown" },
+  { ar: "طنّان", en: "Drone (he)", fr: "Faux-bourdon", img: "M2", flip: 1, tint: "#0EA5E9", acc: "bowtie" }
+];
+function avatarSvg(i) {
+  const a = AV_LIST[i]; if (!a) return "";
+  let acc = "";
+  switch (a.acc) {
+    case "bandana": acc = '<path d="M35 23Q47 7 60 23L60 28Q47 13 35 28Z" fill="#D94A3A" stroke="#8f2418" stroke-width=".6"/><g fill="#fff" fill-opacity=".9"><circle cx="40" cy="20" r="1.3"/><circle cx="47.5" cy="15.5" r="1.3"/><circle cx="55" cy="19.5" r="1.3"/></g>'; break;
+    case "nurse": acc = '<g transform="translate(0 6)"><path d="M42 26Q64 0 86 26L86 31Q64 17 42 31Z" fill="#fff" stroke="#cfd8dc" stroke-width=".8"/><path d="M64 14c-3-4-8-1-5 3l5 4 5-4c3-4-2-7-5-3z" fill="#E53935"/></g>'; break;
+    case "nurse1": acc = '<path d="M30 22Q47 -1 64 22L64 26Q47 14 30 26Z" fill="#fff" stroke="#cfd8dc" stroke-width=".8"/><path d="M47 12c-3-4-8-1-5 3l5 4 5-4c3-4-2-7-5-3z" fill="#E53935"/>'; break;
+    case "goggles": acc = '<g transform="translate(0 9)"><path d="M42 25Q62 19 86 22" stroke="#3B2200" stroke-width="2.6" fill="none"/><circle cx="55" cy="24" r="6.2" fill="#7fd0f0" fill-opacity=".7" stroke="#E8B53A" stroke-width="2.2"/><circle cx="72" cy="22" r="6.2" fill="#7fd0f0" fill-opacity=".7" stroke="#E8B53A" stroke-width="2.2"/><circle cx="53" cy="21.5" r="1.8" fill="#fff" fill-opacity=".85"/><circle cx="70" cy="19.5" r="1.8" fill="#fff" fill-opacity=".85"/></g>'; break;
+    case "helmet": acc = '<path d="M45 42Q59 20 74 40Z" fill="#C98A00" stroke="#8a5d00" stroke-width="1.2"/><path d="M59.5 26V41" stroke="#8a5d00" stroke-width="1.5"/><path d="M44 42Q59 46 75 40" stroke="#8a5d00" stroke-width="2.2" fill="none" stroke-linecap="round"/>'; break;
+    case "crown": acc = '<g transform="translate(64 29) scale(.82) translate(-64 -23)"><path d="M49 23L51 6L58 15L64 3L70 15L77 6L79 23Z" fill="#F7CB45" stroke="#B07800" stroke-width="1.1"/><circle cx="51" cy="6" r="2" fill="#E53935"/><circle cx="64" cy="3" r="2.3" fill="#42A5F5"/><circle cx="77" cy="6" r="2" fill="#E53935"/></g>'; break;
+    case "bowtie": acc = '<path d="M57 66l-10-5v11zM57 66l10-5v11z" fill="#3D8BFD" stroke="#1B4F9C" stroke-width=".8"/><circle cx="57" cy="66" r="2.6" fill="#1B4F9C"/>'; break;
+  }
+  return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g' + (a.flip ? ' transform="translate(100 0) scale(-1 1)"' : '') + '><image href="' + AV_IMG[a.img] + '" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>' + acc + '</g><rect width="100" height="100" fill="' + a.tint + '" opacity=".16"/></svg>';
+}
+
+const AVTXT = {
+  ar: { btn: "صورتي", title: "اختر صورتك", fail: "تعذّر حفظ الصورة" },
+  en: { btn: "My avatar", title: "Choose your avatar", fail: "Could not save the avatar" },
+  fr: { btn: "Mon avatar", title: "Choisissez votre avatar", fail: "Impossible d'enregistrer l'avatar" }
+};
+const AVT = (k) => (AVTXT[LANG] || AVTXT.en)[k];
+function avatarEl(c) {
+  const el = h("div", { class: "avatar" });
+  if (Number.isInteger(c.av) && AV_LIST[c.av]) { el.classList.add("has-av"); el.innerHTML = avatarSvg(c.av); }
+  else el.textContent = (dispName(c) || "?").trim().charAt(0);
+  return el;
+}
+async function pushAvatar(i) {
+  try { await updateDoc(doc(db, "codes", me.code), { av: i }); } catch (e) { console.warn("av codes", e); }
+  for (const c of contacts) if (c.status === "accepted") updateDoc(doc(db, "users", c.id, "contacts", me.uid), { av: i }).catch(() => {});
+}
+async function setMyAvatar(i) {
+  me.av = i;
+  try { await updateDoc(doc(db, "users", me.uid), { av: i }); } catch (e) { console.warn("av users", e); alert(AVT("fail")); }
+  await pushAvatar(i);
+}
+function openAvatarPicker(onDone) {
+  const ov = h("div", { role: "dialog", style: "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px" });
+  const card = h("div", { style: "background:var(--card,#12203a);color:var(--text,#fff);border:1px solid var(--line,#345);padding:16px;max-width:380px;width:100%;max-height:90vh;overflow:auto" });
+  card.append(h("h3", { style: "margin:0 0 12px;text-align:center" }, AVT("title")));
+  const grid = h("div", { style: "display:grid;grid-template-columns:repeat(4,1fr);gap:10px" });
+  AV_LIST.forEach((a, i) => {
+    const wrap = h("div", { style: "filter:" + (me.av === i ? "drop-shadow(0 0 5px #EBC862)" : "none") });
+    const box = h("div", { style: "width:100%;aspect-ratio:1;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)" });
+    box.innerHTML = avatarSvg(i); wrap.append(box);
+    const b = h("button", { type: "button", style: "background:none;border:0;color:inherit;padding:0;text-align:center;font-size:12px;cursor:pointer" }, wrap, h("div", { style: "margin-top:4px" }, a[LANG] || a.en));
+    b.addEventListener("click", async () => { ov.remove(); await setMyAvatar(i); if (onDone) onDone(); });
+    grid.append(b);
+  });
+  card.append(grid); ov.append(card);
+  ov.addEventListener("click", (e) => { if (e.target === ov) ov.remove(); });
+  document.body.append(ov);
+}
+
+
+/* ================= حالات الرسائل: جارٍ الإرسال / أُرسلت / وصلت / قُرئت / فشلت ================= */
+const TICKTXT = {
+  ar: { sending: "جارٍ الإرسال", sent: "أُرسلت", rcv: "وصلت", seen: "قُرئت", failed: "فشل الإرسال", retry: "إعادة المحاولة", del: "حذف", seenpref: "إظهار علامة «قُرئت» لأصدقائي" },
+  en: { sending: "Sending", sent: "Sent", rcv: "Delivered", seen: "Seen", failed: "Failed to send", retry: "Retry", del: "Delete", seenpref: "Show “Seen” to my friends" },
+  fr: { sending: "Envoi en cours", sent: "Envoyé", rcv: "Reçu", seen: "Vu", failed: "Échec de l'envoi", retry: "Réessayer", del: "Supprimer", seenpref: "Afficher « Vu » à mes amis" }
+};
+const TICKT = (k) => (TICKTXT[LANG] || TICKTXT.en)[k];
+let MYRCV = {}, MYSEEN = {}, SEEN_ON = true, presExtraBlocked = false, presFlushT = null, RETRY_FN = null;
+try { SEEN_ON = localStorage.getItem("ibf_seen_off") !== "1"; } catch (_) {}
+const FAILED = {};
+const failedFor = (c) => (FAILED[c.chatId] || []).map((f) => ({ id: "f:" + f.id, failed: true, from: me.uid, text: f.text, ts: { toDate: () => new Date(f.at), toMillis: () => f.at } }));
+const addFailed = (c, text) => { (FAILED[c.chatId] = FAILED[c.chatId] || []).push({ id: String(Date.now()) + Math.random().toString(36).slice(2, 6), text, at: Date.now() }); };
+const removeFailed = (c, fid) => { const k = String(fid).replace(/^f:/, ""); FAILED[c.chatId] = (FAILED[c.chatId] || []).filter((f) => f.id !== k); };
+function tickState(el) {
+  if (el.dataset.pend === "1") return "sending";
+  const ts = +el.dataset.ts, p = PRES[el.dataset.cid] || {};
+  if (((p.seen || {})[el.dataset.chat] || 0) >= ts) return "seen";
+  if (((p.rcv || {})[el.dataset.chat] || 0) >= ts) return "rcv";
+  return "sent";
+}
+function applyTick(el) {
+  const st = tickState(el);
+  el.className = "tick " + st; el.title = TICKT(st); el.setAttribute("aria-label", TICKT(st));
+  el.textContent = st === "sending" ? "◷" : st === "sent" ? "✓" : "✓✓";
+}
+function refreshTicks() { document.querySelectorAll(".tick[data-cid]").forEach(applyTick); const x = window.__chatCtx; if (x) placeSeenAvatars(x.box, x.list, x.c); }
+function bumpMap(map, chatId, ts) { if (!(ts > (map[chatId] || 0))) return false; map[chatId] = ts; return true; }
+function presFlush() { clearTimeout(presFlushT); presFlushT = setTimeout(() => writePresence(myStatusPref === "busy" ? "busy" : "online"), 700); }
+function markRcv(chatId, ts) { if (bumpMap(MYRCV, chatId, ts)) presFlush(); }
+function markSeen(chatId, ts) { if (!SEEN_ON) return; if (bumpMap(MYSEEN, chatId, ts)) { bumpMap(MYRCV, chatId, ts); presFlush(); } }
+function markSeenItems(c, list) {
+  if (document.hidden) return;
+  let ts = 0;
+  for (const m of list) if (m.from !== me.uid && m.ts && m.ts.toMillis && !m.pend) ts = Math.max(ts, m.ts.toMillis());
+  if (ts) markSeen(c.chatId, ts);
+}
+
+
+/* ================= الصور في المحادثة: أنا والطرف الآخر في الأعلى، وصورة «رأى» تحت آخر رسالة (مثل مسنجر) ================= */
+function peerPair(c) {
+  const a = avatarEl(c), b = avatarEl({ av: me.av, name: me.name });
+  const w = h("div", { class: "peers" }, a, b);
+  return w;
+}
+function placeSeenAvatars(box, list, c) {
+  if (!box || !box.isConnected) return;
+  box.querySelectorAll(".seenav").forEach((n) => n.remove());
+  const p = PRES[c.id] || {};
+  const seenTs = ((p.seen || {})[c.chatId]) || 0;
+  let lastSeenMine = null, lastTheirs = null;
+  for (const m of list) {
+    if (m.failed || m.deleted || !m.id) continue;
+    if (m.from === me.uid) { if (m.ts && m.ts.toMillis && seenTs >= m.ts.toMillis()) lastSeenMine = m; }
+    else lastTheirs = m;
+  }
+  const put = (m, who) => {
+    const foot = box.querySelector('.bubble[data-id="' + m.id + '"] .foot');
+    if (!foot) return;
+    const a = avatarEl(who); a.classList.add("seenav"); foot.prepend(a);
+  };
+  if (lastSeenMine) put(lastSeenMine, c);
+  if (lastTheirs) put(lastTheirs, { av: me.av, name: me.name });
 }
 
 function showStart() {
@@ -3143,7 +3279,7 @@ function renderContacts() {
   });
   const setStatus = (c, status) => updateDoc(doc(db, "users", me.uid, "contacts", c.id), { status }).then(() => clearUnread("r:" + c.id)).catch((e) => alert(explain(e)));
   listEl.replaceChildren(...sorted.map((c) => {
-    const avatar = h("div", { class: "avatar" }, (dispName(c) || "?").trim().charAt(0));
+    const avatar = avatarEl(c);
     if (c.status === "pending") {
       return h("div", { class: "contact req" }, avatar, h("div", {}, c.name || t(32), t(33)), hexBadge(UNREAD["r:" + c.id]),
         h("div", { class: "acts" },
@@ -3167,15 +3303,18 @@ async function addFriend(rawCode) {
   const mine = doc(db, "users", me.uid, "contacts", friend.uid);
   const ex = await getDoc(mine);
   if (ex.exists()) {
-    if (!ex.data().pk && friend.pk) await updateDoc(mine, { pk: friend.pk }).catch(() => {});
+    const up = {};
+    if (!ex.data().pk && friend.pk) up.pk = friend.pk;
+    if (Number.isInteger(friend.av) && ex.data().av !== friend.av) up.av = friend.av;
+    if (Object.keys(up).length) await updateDoc(mine, up).catch(() => {});
     if (ex.data().status === "pending") await updateDoc(mine, { status: "accepted" });
     else if (ex.data().status === "blocked") throw new Error(t(39));
     return { id: friend.uid, name: friend.name, chatId };
   }
-  await setDoc(mine, { name: friend.name, chatId, status: "accepted", lastTs: serverTimestamp(), ...(friend.pk ? { pk: friend.pk } : {}) });
+  await setDoc(mine, { name: friend.name, chatId, status: "accepted", lastTs: serverTimestamp(), ...(friend.pk ? { pk: friend.pk } : {}), ...(Number.isInteger(friend.av) ? { av: friend.av } : {}) });
   try {
     await setDoc(doc(db, "users", friend.uid, "contacts", me.uid),
-      { name: me.name, chatId, status: "pending", lastTs: serverTimestamp(), ...(E2.pk ? { pk: e2b64(E2.pk) } : {}) });
+      { name: me.name, chatId, status: "pending", lastTs: serverTimestamp(), ...(E2.pk ? { pk: e2b64(E2.pk) } : {}), ...(Number.isInteger(me.av) ? { av: me.av } : {}) });
   } catch (e) {
     await deleteDoc(mine).catch(() => {});
     throw new Error(t(40));
@@ -3203,6 +3342,11 @@ function showList() {
     } catch (_) {}
     setTimeout(() => { shareBtn.textContent = INV("btn"); }, 1500);
   });
+  const avBtn = h("button", { class: "small" }, AVT("btn"));
+  avBtn.addEventListener("click", () => openAvatarPicker(() => showList()));
+  const meAv = avatarEl({ av: me.av, name: me.name });
+  meAv.style.cursor = "pointer"; meAv.setAttribute("role", "button"); meAv.setAttribute("aria-label", AVT("btn"));
+  meAv.addEventListener("click", () => openAvatarPicker(() => showList()));
   const addInput = h("input", { type: "text", maxlength: "6", placeholder: t(44), autocapitalize: "characters", autocomplete: "off" });
   const addMsg = h("p", { class: "msg", id: "addMsg" });
   const addBtn = h("button", { class: "primary" }, t(45));
@@ -3221,9 +3365,9 @@ function showList() {
 
   mount(h("div", { class: "screen" },
     h("header", {}, h("h2", { "aria-label": APP_NAME }, brandNode()), ownerBadge(), hpuNode(), h("button", { class: "small", style: "color:#fff;border-color:#fff", onclick: showAbout }, t(47))),
-    h("div", { class: "codebox" }, h("span", {}, t(48)), h("b", { class: "code" }, me.code), copyBtn),
+    h("div", { class: "codebox" }, meAv, h("span", {}, t(48)), h("b", { class: "code" }, me.code), copyBtn),
     h("div", { class: "add" }, addInput, addBtn),
-    h("div", { class: "add", style: "justify-content:center" }, shareBtn),
+    h("div", { class: "add", style: "justify-content:center" }, avBtn, shareBtn),
     addMsg,
     settingsRow(),
     welcomeCard(),
@@ -3371,7 +3515,7 @@ function renderMsg(m, c) {
   }
   if (typeof m.text === "string" && m.text) bubble.append(h("div", { class: "mt" }, hvDecorate(m.text)));
   const foot = h("div", { class: "foot" });
-  if (mine && m.id) {
+  if (mine && m.id && !m.failed) {
     const del = h("button", { class: "del", type: "button", "aria-label": t(56), title: t(56) });
     del.innerHTML = ICON_TRASH;
     del.addEventListener("click", async () => {
@@ -3395,7 +3539,21 @@ function renderMsg(m, c) {
     foot.append(rp);
   }
   const d = m.ts && m.ts.toDate ? m.ts.toDate() : new Date();
-  foot.append(h("div", { class: "time" }, d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })));
+  if (m.failed) {
+    bubble.classList.add("failed");
+    const rt = h("button", { class: "small", type: "button" }, TICKT("retry")), dl = h("button", { class: "small", type: "button" }, TICKT("del"));
+    rt.addEventListener("click", () => { if (RETRY_FN) RETRY_FN(m); });
+    dl.addEventListener("click", () => { removeFailed(c, m.id); if (RETRY_FN) RETRY_FN(null); });
+    foot.append(rt, dl);
+  }
+  const timeEl = h("div", { class: "time" }, d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+  if (mine) {
+    const tk = h("span", { class: "tick" });
+    if (m.failed) { tk.className = "tick failed"; tk.textContent = "✗"; tk.title = TICKT("failed"); }
+    else if (m.id && m.ts && m.ts.toMillis) { tk.dataset.ts = String(m.ts.toMillis()); tk.dataset.cid = c.id; tk.dataset.chat = c.chatId; tk.dataset.pend = m.pend ? "1" : "0"; applyTick(tk); }
+    timeEl.append(tk);
+  }
+  foot.append(timeEl);
   bubble.append(foot);
   return bubble;
 }
@@ -3442,12 +3600,17 @@ function openChat(c, push = true) {
   // الحقل يكبر تلقائياً حسب عدد الأسطر (حتى حدّ أقصى ثم يظهر تمرير داخلي)
   const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight + 2, Math.round(window.innerHeight * 0.3)) + "px"; };
   input.addEventListener("input", grow);
+  const trySend = async (t, fid) => {
+    try { await sendMessage(c, { text: await e2eeSeal(c, t) }); hvCount(t); if (fid) removeFailed(c, fid); draw(); }
+    catch (e) { console.error(e); if (!fid) addFailed(c, t); draw(); scrollNewest(box); sendErr(e); }
+  };
+  RETRY_FN = (m) => { if (m) trySend(m.text, m.id); else draw(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && box.isConnected) markSeenItems(c, items); });
   const send = async () => {
     const t = input.value.replace(/\s+$/, "").replace(/^\s*\n/, "");
     if (!t.trim()) return;
     input.value = ""; grow();
-    try { await sendMessage(c, { text: await e2eeSeal(c, t) }); hvCount(t); }
-    catch (e) { console.error(e); input.value = t; grow(); sendErr(e); }
+    await trySend(t);
   };
   sendBtn.addEventListener("click", send);
   // إبقاء لوحة المفاتيح مفتوحة عند الضغط على زر الإرسال
@@ -3475,7 +3638,7 @@ function openChat(c, push = true) {
   const back = h("button", { class: "back chatback", "aria-label": t(12) }, t(73));
   back.addEventListener("click", backFromChat);
   let items = [], lastId = null, loadedOnce = false;
-  const draw = () => { drawMsgs(box, items, c); if (lastId) { const tb = box.querySelector('.bubble[data-id="' + lastId + '"]'); if (tb) tb.classList.add("tgt"); } };
+  const draw = () => { drawMsgs(box, items.concat(failedFor(c)), c); if (lastId) { const tb = box.querySelector('.bubble[data-id="' + lastId + '"]'); if (tb) tb.classList.add("tgt"); } };
   const cog = h("button", { class: "fb-q", type: "button", "aria-label": s9("chat_set"), title: s9("chat_set") });
   cog.innerHTML = gearIcon();
   cog.addEventListener("click", () => openChatSettings(c, () => { draw(); scrollNewest(box); }));
@@ -3580,7 +3743,7 @@ function openChat(c, push = true) {
   }, true);
 
   mount(h("div", { class: "screen" },
-    h("header", {}, back, h("h2", {}, dispName(c) || t(32)), rd, srch, cog),
+    h("header", {}, back, peerPair(c), h("h2", {}, dispName(c) || t(32)), rd, srch, cog),
     box,
     selbar,
     h("div", { class: "composer" + (CV.btnSide === "left" ? " btnleft" : "") }, input, h("div", { class: "cstack" }, sendBtn, attach), fileInput)));
@@ -3591,8 +3754,8 @@ function openChat(c, push = true) {
       const first = !loadedOnce; loadedOnce = true;
       const nearEnd = CV.flow === "down" ? box.scrollHeight - box.scrollTop - box.clientHeight < 160 : box.scrollTop < 160;
       const prevCount = items.length, st = [box.scrollTop, box.scrollLeft];
-      items = snap.docs.map((d) => e2eeOpen(c, { id: d.id, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
-      draw();
+      items = snap.docs.map((d) => e2eeOpen(c, { id: d.id, pend: d.metadata.hasPendingWrites, ...d.data({ serverTimestamps: "estimate" }) })).reverse();
+      draw(); markSeenItems(c, items);
       rerenderChat = () => { const s0 = [box.scrollTop, box.scrollLeft]; draw(); box.scrollTop = s0[0]; box.scrollLeft = s0[1]; };
       const lastMsg = items[items.length - 1], mineNew = !!lastMsg && lastMsg.from === me.uid && items.length > prevCount;
       if (first || nearEnd || mineNew) scrollNewest(box); else { box.scrollTop = st[0]; box.scrollLeft = st[1]; }   // لا تقفز الشاشة أثناء قراءة محادثة طويلة أو التقاط لقطة طويلة
