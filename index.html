@@ -640,6 +640,9 @@
   .peers .avatar { width: 34px; height: 34px; font-size: 15px; flex: none; }
   .peers .avatar + .avatar { margin-inline-start: -10px; }
   .bubble .seenav { width: 22px; height: 22px; font-size: 11px; flex: none; margin-inline-end: 6px; }
+  /* شعار الترويسة (IBeeFree وَ ©byHPU™): يعمل دائماً مهما كانت إعدادات الحركة */
+  html .brand .ch { animation-name: ibfwave !important; animation-duration: 2.6s !important; animation-timing-function: linear !important; animation-iteration-count: infinite !important; animation-delay: var(--ch-d, 0s) !important; }
+  html .hpu.pulse { animation-name: hpubeat !important; animation-duration: 1.2s !important; animation-timing-function: ease-in-out !important; animation-iteration-count: 3 !important; animation-delay: 0s !important; }
 </style>
 </head>
 <body>
@@ -2724,7 +2727,7 @@ function brandNode() {
   for (const chr of APP_NAME) {
     if (chr === " ") { wrap.append(" "); continue; }
     const s = h("span", { class: "ch" }, chr);
-    s.style.animationDelay = (i * 0.22).toFixed(2) + "s";
+    s.style.animationDelay = (i * 0.22).toFixed(2) + "s"; s.style.setProperty("--ch-d", (i * 0.22).toFixed(2) + "s");
     wrap.append(s);
     i++;
   }
@@ -2735,8 +2738,6 @@ function brandNode() {
 const GLYPHS = "!@#$%&*+=?<>/\\|~^§¤µ¶ΩΣ¥€£0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 function scrambleLoop(el, finalText) {
   el.textContent = finalText;
-  if (document.documentElement.dataset.anim === "off") return;
-  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const chars = Array.from(finalText);
   const n = chars.length;
   let frame = 0;
