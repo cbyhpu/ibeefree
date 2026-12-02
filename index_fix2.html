@@ -164,11 +164,18 @@
   .emb, .hext .ic { position: relative; isolation: isolate; width: 38px; height: 42px; flex: none; display: grid; place-items: center; font-size: 20px; line-height: 1; background: linear-gradient(#EBC862,#D4A22F); clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
   .emb::before, .hext .ic::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #081630; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
   .hext .ic { width: 46px; height: 50px; font-size: 24px; }
-  .hsw { width: 54px; height: 30px; padding: 3px; border: 0; border-radius: 15px; background: #8a8f9c; display: flex; align-items: center; justify-content: flex-start; flex: none; transition: background .2s; }
-  .hsw i { display: block; width: 24px; height: 24px; background: #fff; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); transition: transform .2s; }
-  .hsw.on { background: linear-gradient(90deg,#EBC862,#D4A22F); }
-  .hsw.on i { transform: translateX(24px); }
-  html[dir="rtl"] .hsw.on i { transform: translateX(-24px); }
+  .hsw { --hxt: polygon(11px 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,11px 100%,0 50%); position: relative; isolation: isolate; width: 60px; height: 34px; padding: 0; border: 0; border-radius: 0; background: #8a8f9c; display: block; flex: none; clip-path: var(--hxt); transition: background .2s; }
+  .hsw::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #16223d; clip-path: var(--hxt); transition: background .2s; }
+  .hsw i { position: absolute; top: 50%; inset-inline-start: 8px; width: 20px; height: 22px; margin-top: -11px; background: #e8ecf5; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); transition: transform .2s, background .2s; }
+  .hsw.on { background: linear-gradient(135deg,#F3D57A,#D4A22F); }
+  .hsw.on::before { background: linear-gradient(135deg,#EBC862,#D4A22F); }
+  .hsw.on i { transform: translateX(28px); background: #0B1830; }
+  html[dir="rtl"] .hsw.on i { transform: translateX(-28px); }
+  .hsw:focus-visible { background: #fff; }
+  .hsw.on:focus-visible { background: #fff; }
+  .lkst { font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 6px; flex: none; }
+  .lkst.on { background: rgba(212,162,47,.25); color: #EBC862; }
+  .lkst.off { background: rgba(138,143,156,.22); color: #aab2c5; }
   .hsw:disabled { opacity: .4; }
   .hgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0 12%; }
   .hgrid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding-bottom: 22px; }
@@ -1009,7 +1016,7 @@ function loadNS() {
   try { o = JSON.parse(localStorage.getItem("ibf_notif") || "{}") || {}; } catch (_) {}
   return { on: o.on !== false, mode: o.mode === "sound" ? "sound" : "silent",
     types: Object.assign({ lock: true, badge: true, popup: true }, o.types),
-    lockContent: o.lockContent === "hide" ? "hide" : "show", cats: o.cats || {},
+    lockContent: o.lockContent === "show" ? "show" : "hide", cats: o.cats || {},
     dismiss: (o.dismiss === undefined || o.dismiss === null || isNaN(+o.dismiss)) ? 5 : Math.min(10, Math.max(0, Math.round(+o.dismiss))) };
 }
 let NS = loadNS();
@@ -1379,8 +1386,13 @@ function buildSizeAnim(render) {
     h("div", { class: "szprev" }, h("div", { class: "szghost" }), hex),
     h("p", { class: "ns-note" }, s9("layoutw") + " " + layoutW + " dp"),
     h("h4", { class: "h4" }, s9("anim")),
-    h("div", { class: "chips" }, ...[["full", "a_full"], ["fast", "a_fast"], ["off", "a_off"]].map(([id, k]) => chip(s9(k), () => { UI.anim = id; saveUI(); applyUI(); render(); }, UI.anim === id)))
+    h("div", { class: "chips" }, ...[["full", "a_full"], ["fast", "a_fast"], ["off", "a_off"]].map(([id, k]) => chip(s9(k), () => { UI.anim = id; saveUI(); applyUI(); render(); }, UI.anim === id))),
+    h("div", { class: "chips" }, chip("↺ " + POLTX("resetUI"), () => { resetAdjustables(); render(); toast(POLTX("resetDone")); }, false))
   ];
+}
+function resetAdjustables() {
+  UI.scale = 100; UI.bright = 100; UI.anim = "full"; CV.flow = "down"; saveUI(); saveCV(); applyUI();
+  try { resetWheelPos(); if (wheelRemount) wheelRemount(); } catch (_) {}
 }
 function openSizeAnim() { panel("szsheet", buildSizeAnim); }
 
@@ -1435,7 +1447,7 @@ try { myStatusPref = localStorage.getItem("ibf_mystatus") === "busy" ? "busy" : 
 async function writePresence(state) {
   if (!me || !db) return;
   const ex = {};
-  if (!presExtraBlocked) { if (Object.keys(MYRCV).length) ex.rcv = MYRCV; if (Object.keys(MYSEEN).length) ex.seen = MYSEEN; }
+  if (!presExtraBlocked) { const pf = (m) => Object.fromEntries(Object.entries(m).filter(([id]) => !polOf(id).hs)); const r1 = pf(MYRCV), r2 = pf(MYSEEN); if (Object.keys(r1).length) ex.rcv = r1; if (Object.keys(r2).length) ex.seen = r2; }
   try { await setDoc(doc(db, "presence", me.uid), { pstate: state, pts: serverTimestamp(), allowRename: allowRenameMe, ...ex }, { merge: true }); }
   catch (e) {
     if (Object.keys(ex).length) { presExtraBlocked = true; return writePresence(state); }
@@ -1845,7 +1857,7 @@ function openChatSettings(c, redraw) {
         arrowChip("up", s9("flow_up"), CV.flow === "up", () => apply(() => { CV.flow = "up"; }))),
       h("h4", { class: "h4" }, s9("wh_title")),
       mkBar(h("span", { class: "grow" }, s9("wh_on")), mkSwitch(CV.wheel, () => { CV.wheel = !CV.wheel; saveCV(); if (wheelRemount) wheelRemount(); render(); }, s9("wh_on"))),
-      h("div", { class: "chips" }, chip(s9("wh_reset"), false, () => { resetWheelPos(); if (wheelRemount) wheelRemount(); toast(s9("copied")); })),
+      h("div", { class: "chips" }, chip(s9("wh_reset"), false, () => { resetWheelPos(); if (wheelRemount) wheelRemount(); toast(s9("copied")); }), chip("↺ " + POLTX("resetUI"), false, () => { resetAdjustables(); render(); redraw(); toast(POLTX("resetDone")); })),
       h("h4", { class: "h4" }, s9("hv_live")),
       mkBar(h("span", { class: "grow" }, s9("hv_live")), mkSwitch(HV.live, () => { HV.live = !HV.live; saveHV(); redraw(); render(); }, s9("hv_live"))),
       h("p", { class: "ns-note" }, s9("hv_live_note")),
@@ -2192,6 +2204,7 @@ function applyMarks(box, c) {
 /* ----- حفظ في Hive Store بوجهة محددة (مفكرة / معرض / فيديو / ملفات) ----- */
 async function hiveSaveTo(c, m, kind, textOverride) {
   if (!m || m.deleted) return false;
+  if (kind !== "text" && chatSaveLocked(c)) { toast(POLTX("nosave")); return false; }
   const base = { chatName: dispName(c) || c.name || "", ms: msgMs(m), mine: m.from === me.uid };
   const key = c.chatId + ":" + m.id + ":" + kind;
   const small = typeof m.thumb === "string" ? m.thumb : m.image;
@@ -3557,7 +3570,7 @@ async function fullRetry(m, c) {
 }
 function openImage(src) {
   const save = saveLocked() ? h("span", {}) : h("a", { href: src, download: "ibeefree.jpg", style: "position:fixed;top:12px;inset-inline-end:12px;color:#fff;background:#0008;padding:8px 12px;border-radius:10px;text-decoration:none" }, t(50));
-  save.addEventListener("click", (e) => e.stopPropagation());
+  save.addEventListener("click", (e) => { e.stopPropagation(); if (saveLocked()) { e.preventDefault(); toast(POLTX("nosave")); } });
   const bk = hback(() => ov.remove());
   bk.style.cssText = "position:fixed;top:12px;inset-inline-start:12px";
   const ov = h("div", { class: "overlay" }, h("img", { src, alt: t(51) }), save, bk);
@@ -4011,47 +4024,87 @@ function navUp() {
    sv=منع الحفظ  ht=إخفاء كتابتي  hs=إخفاء قراءتي وتسليمي  pt=لا أعرض كتابته  pk=لا أعرض علاماته
    ============================================================ */
 const POL_KEYS = ["sv", "ht", "hs", "pt", "pk"];
-const POL_DEF = { sv: 1, ht: 1, hs: 1, pt: 0, pk: 0 };   // الأمان مفعّل افتراضياً
+const POL_DEF = { sv: 1, ht: 1, hs: 1, pt: 1, pk: 1 };   // كل القيود مغلقة (مفعّلة) افتراضياً؛ لا يُفتح شيء إلا بقرار صريح من المستخدم
 const POLT = {
   ar: { title: "قيود الخصوصية والأمان", all: "قفل شامل", sv: "منع حفظ الصور والملفات والفيديو", ht: "إخفاء حالة كتابتي عن الطرف الآخر", hs: "إخفاء علامات قراءتي وتسليمي", pt: "عدم عرض كتابة الطرف الآخر لي", pk: "عدم عرض علامات قراءته وتسليمه لي",
     shot: "منع لقطة الشاشة وتسجيلها غير ممكن داخل المتصفح، ويتوفر مع نسخة أندرويد (APK).", note_sv: "منع الحفظ يعمل على واجهة التطبيق فقط.", chatNote: "هذه الإعدادات خاصة بهذه المحادثة فقط.", gNote: "الإعدادات الافتراضية لكل محادثة ليس لها إعداد خاص.",
-    spread: "تعميم على كل المحادثات", spreadAsk: "تطبيق هذه الإعدادات على كل المحادثات؟", spreadDone: "تم التعميم", nosave: "الحفظ مقفل في هذه المحادثة", fail: "رفض الخادم الإعداد فأُعيد إلى حالته السابقة", typing: "يكتب الآن…",
-    peer: "الطرف الآخر يغلق بعض الميزات للتفاهم بينكما: ", n_sv: "حفظ الملفات", n_ht: "إظهار كتابته", n_hs: "علامات قراءته" },
+    spread: "تعميم على كل المحادثات", spreadAsk: "تطبيق هذه الإعدادات على كل المحادثات وإلغاء أي استثناء؟", spreadDone: "تم التعميم", nosave: "الحفظ مقفل في هذه المحادثة", fail: "رفض الخادم الإعداد فأُعيد إلى حالته السابقة", typing: "يكتب الآن…",
+    peer: "الطرف الآخر يغلق بعض الميزات للتفاهم بينكما: ", n_sv: "حفظ الملفات", n_ht: "إظهار كتابته", n_hs: "علامات قراءته",
+    locked: "مقفل", unlocked: "مفتوح", resetPol: "استعادة الافتراضي الآمن", resetPolAsk: "إغلاق كل القيود (الافتراضي الآمن)؟", resetUI: "استعادة الافتراضي", resetDone: "تمت الاستعادة",
+    notify: "إشعار الطرف الآخر الآن", notified: "أُرسل الإشعار", peerSees: "ما يراه الطرف الآخر من قيودك: ", peerLocks: "قيود الطرف الآخر عليك: ", none: "لا شيء", friendsLk: "قيود أصدقائك عليك" },
   en: { title: "Privacy & security limits", all: "Lock everything", sv: "Block saving images, files and videos", ht: "Hide my typing from them", hs: "Hide my read and delivered marks", pt: "Don't show me their typing", pk: "Don't show me their read marks",
     shot: "Blocking screenshots and recording is not possible in a browser; it will come with the Android (APK) version.", note_sv: "Save blocking works in the app interface only.", chatNote: "These settings apply to this chat only.", gNote: "Defaults for every chat without its own setting.",
-    spread: "Apply to all chats", spreadAsk: "Apply these settings to all chats?", spreadDone: "Applied to all", nosave: "Saving is locked in this chat", fail: "The server refused the setting; it was reverted", typing: "typing…",
-    peer: "The other side locks some features so you can understand each other: ", n_sv: "saving files", n_ht: "showing their typing", n_hs: "their read marks" },
+    spread: "Apply to all chats", spreadAsk: "Apply these settings to all chats and remove every exception?", spreadDone: "Applied to all", nosave: "Saving is locked in this chat", fail: "The server refused the setting; it was reverted", typing: "typing…",
+    peer: "The other side locks some features so you can understand each other: ", n_sv: "saving files", n_ht: "showing their typing", n_hs: "their read marks",
+    locked: "Locked", unlocked: "Open", resetPol: "Reset to secure default", resetPolAsk: "Lock everything (secure default)?", resetUI: "Reset to default", resetDone: "Reset done",
+    notify: "Notify them now", notified: "Notification sent", peerSees: "What they see of your limits: ", peerLocks: "Their limits toward you: ", none: "none", friendsLk: "Friends' limits toward you" },
   fr: { title: "Limites de confidentialité", all: "Tout verrouiller", sv: "Bloquer l'enregistrement des images, fichiers et vidéos", ht: "Masquer ma saisie", hs: "Masquer mes marques de lecture et réception", pt: "Ne pas afficher sa saisie", pk: "Ne pas afficher ses marques de lecture",
     shot: "Bloquer captures et enregistrement d'écran est impossible dans un navigateur; ce sera possible avec la version Android (APK).", note_sv: "Le blocage de l'enregistrement agit seulement dans l'interface.", chatNote: "Ces réglages ne concernent que cette discussion.", gNote: "Valeurs par défaut des discussions sans réglage propre.",
-    spread: "Appliquer à toutes", spreadAsk: "Appliquer ces réglages à toutes les discussions ?", spreadDone: "Appliqué à toutes", nosave: "L'enregistrement est verrouillé ici", fail: "Le serveur a refusé le réglage; il a été annulé", typing: "écrit…",
-    peer: "L'autre personne verrouille certaines fonctions pour que vous vous compreniez : ", n_sv: "l'enregistrement", n_ht: "l'affichage de sa saisie", n_hs: "ses marques de lecture" }
+    spread: "Appliquer à toutes", spreadAsk: "Appliquer ces réglages à toutes les discussions et supprimer toute exception ?", spreadDone: "Appliqué à toutes", nosave: "L'enregistrement est verrouillé ici", fail: "Le serveur a refusé le réglage; il a été annulé", typing: "écrit…",
+    peer: "L'autre personne verrouille certaines fonctions pour que vous vous compreniez : ", n_sv: "l'enregistrement", n_ht: "l'affichage de sa saisie", n_hs: "ses marques de lecture",
+    locked: "Verrouillé", unlocked: "Ouvert", resetPol: "Rétablir le défaut sécurisé", resetPolAsk: "Tout verrouiller (défaut sécurisé) ?", resetUI: "Rétablir par défaut", resetDone: "Rétabli",
+    notify: "Notifier maintenant", notified: "Notification envoyée", peerSees: "Ce qu'il voit de vos limites : ", peerLocks: "Ses limites envers vous : ", none: "aucune", friendsLk: "Limites de vos amis envers vous" }
 };
 const POLTX = (k) => (POLT[LANG] || POLT.en)[k];
-let POL = { g: { ...POL_DEF }, c: {}, p: {} }, polBlocked = false, typBlocked = false, lastTyp = 0;
+let POL = { v: 2, g: { ...POL_DEF }, c: {}, p: {} }, polBlocked = false, typBlocked = false, lastTyp = 0, polCool = 0, polRender = null;
 const POL_DISMISS = {};
+// تحصين: المعرّفات والقيم القادمة من التخزين أو الخادم تُنقّى؛ أي قيمة غير صالحة تعود للافتراضي المقفل (fail-closed)
+const polSafeId = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(id) && id !== "__proto__" && id !== "constructor" && id !== "prototype";
+const polBit = (v, d) => (v === 1 || v === true) ? 1 : (v === 0 || v === false) ? 0 : d;
+const polNorm = (o) => Object.fromEntries(POL_KEYS.map((k) => [k, polBit(o && o[k], POL_DEF[k])]));
+const polPart = (o) => Object.fromEntries(POL_KEYS.filter((k) => o && (o[k] === 0 || o[k] === 1 || o[k] === true || o[k] === false)).map((k) => [k, polBit(o[k], POL_DEF[k])]));
 try {
   const j = JSON.parse(localStorage.getItem("ibf_pol") || "null");
-  if (j && j.g) POL = { g: { ...POL_DEF, ...j.g }, c: j.c || {}, p: j.p || {} };
-  else if (localStorage.getItem("ibf_seen_off") === "0") POL.g.hs = 0;   // من اختار سابقاً إظهار علامة القراءة يبقى اختياره
+  if (j && j.g && typeof j.g === "object") {
+    POL.g = polNorm(j.g);
+    if (j.v !== 2) { POL.g.pt = 1; POL.g.pk = 1; }   // ترحيل: القيمة القديمة كانت افتراضية لا اختياراً صريحاً
+    for (const id of Object.keys(j.c || {})) if (polSafeId(id)) POL.c[id] = polPart(j.c[id]);
+    for (const id of Object.keys(j.p || {})) if (polSafeId(id) && /^[01]{3}$/.test(String(j.p[id]))) POL.p[id] = String(j.p[id]);
+  } else if (localStorage.getItem("ibf_seen_off") === "0") POL.g.hs = 0;   // من اختار سابقاً إظهار علامة القراءة يبقى اختياره
 } catch (_) {}
 let POL_GOOD = JSON.stringify(POL);
 const savePol = () => { try { localStorage.setItem("ibf_pol", JSON.stringify(POL)); } catch (_) {} };
-const polOf = (chatId) => ({ ...POL.g, ...(POL.c[chatId] || {}) });
+const polOf = (chatId) => ({ ...POL.g, ...(polSafeId(chatId) && Object.prototype.hasOwnProperty.call(POL.c, chatId) ? POL.c[chatId] : {}) });
 const peerOf = (c) => contacts.find((x) => x.id === c.id) || c;
-const chatSaveLocked = (c) => !!(c && (polOf(c.chatId).sv || (peerOf(c).lk || {}).sv));
+const peerLk = (c) => { const l = (peerOf(c) || {}).lk; return { sv: !!(l && l.sv === true), ht: !!(l && l.ht === true), hs: !!(l && l.hs === true) }; };
+const chatSaveLocked = (c) => !!(c && (polOf(c.chatId).sv || peerLk(c).sv));
 const saveLocked = () => chatSaveLocked(curChat ? contacts.find((x) => x.id === curChat) : null);
-function polRevert() { try { POL = JSON.parse(POL_GOOD); } catch (_) {} savePol(); toast(POLTX("fail")); }
-// دفع ما أغلقتُه إلى الطرف الآخر ليظهر له التنبيه. محلياً فوري، والخادم لاحقاً؛ عند الرفض نعود لآخر حالة مقبولة
-function syncLocks() {
-  if (!me || !db || polBlocked) return;
+function polRevert() {
+  try { const g = JSON.parse(POL_GOOD); POL = g; } catch (_) { POL = { v: 2, g: { ...POL_DEF }, c: {}, p: {} }; }
+  savePol(); polScrub(); toast(POLTX("fail"));
+  try { if (polRender) polRender(); } catch (_) {}
+}
+// حذف أي أثر سابق لما أُغلق الآن (علامات القراءة/التسليم/الكتابة) من الخادم، ومن الذاكرة المحلية فوراً
+function polScrub() {
+  if (!me || !db) return;
+  const rcv = {}, seen = {}, typ = {};
   for (const c of contacts) {
-    if (c.status !== "accepted" || !c.chatId) continue;
+    if (!c.chatId || !polSafeId(c.chatId)) continue;
+    const e = polOf(c.chatId);
+    if (e.hs) { delete MYRCV[c.chatId]; delete MYSEEN[c.chatId]; rcv[c.chatId] = deleteField(); seen[c.chatId] = deleteField(); }
+    if (e.ht) typ[c.chatId] = deleteField();
+  }
+  const d = {};
+  if (Object.keys(rcv).length) { d.rcv = rcv; d.seen = seen; }
+  if (Object.keys(typ).length) d.typ = typ;
+  if (Object.keys(d).length) setDoc(doc(db, "presence", me.uid), d, { merge: true }).catch(() => {});
+}
+// دفع ما أغلقتُه إلى الطرف الآخر ليظهر له التنبيه. محلياً فوري ودون إنترنت؛ الخادم لاحقاً.
+// عند رفض صريح من الخادم نعود لآخر حالة قبلها (rollback)، وعند خطأ عابر نعيد المحاولة لاحقاً دون تراجع.
+function syncLocks() {
+  if (!me || !db || Date.now() < polCool) return;
+  for (const c of contacts) {
+    if (c.status !== "accepted" || !c.chatId || !polSafeId(c.id)) continue;
     const e = polOf(c.chatId), bits = [e.sv, e.ht, e.hs].map((v) => (v ? 1 : 0)).join("");
     if (POL.p[c.id] === bits) continue;
     POL.p[c.id] = bits; savePol();
     updateDoc(doc(db, "users", c.id, "contacts", me.uid), { lk: { sv: !!e.sv, ht: !!e.ht, hs: !!e.hs } })
       .then(() => { POL_GOOD = JSON.stringify(POL); })
-      .catch((err) => { console.warn("lk", err); polBlocked = true; polRevert(); });
+      .catch((err) => {
+        console.warn("lk", err);
+        if (err && (err.code === "permission-denied" || err.code === "invalid-argument")) { polCool = Date.now() + 60000; polRevert(); }
+        else { delete POL.p[c.id]; polCool = Date.now() + 15000; }
+      });
   }
 }
 // إرسال حالة "يكتب" (مرة كل 3 ثوانٍ، وليس بلا شبكة، ولا عند إخفائها)
@@ -4064,8 +4117,10 @@ document.addEventListener("input", (e) => {
 }, true);
 // ردع الحفظ بالضغط المطوّل أو السحب عند قفل الحفظ
 ["contextmenu", "dragstart"].forEach((ev) => document.addEventListener(ev, (e) => { if (saveLocked() && e.target && e.target.closest && e.target.closest("img, video")) e.preventDefault(); }, true));
+let polScrubbed = false;
 function polTick() {
   if (!me) return;
+  if (!polScrubbed && contacts.length) { polScrubbed = true; polScrub(); }
   syncLocks();
   const pc = curChat ? contacts.find((x) => x.id === curChat) : null;
   document.body.classList.toggle("savelock", !!pc && chatSaveLocked(pc));
@@ -4073,7 +4128,7 @@ function polTick() {
   let ln = document.getElementById("lknote"), tn = document.getElementById("typnote");
   if (!hd) { if (ln) ln.remove(); if (tn) tn.remove(); return; }
   if (chatSaveLocked(pc)) document.querySelectorAll("video").forEach((v) => { v.setAttribute("controlsList", "nodownload"); v.disablePictureInPicture = true; });
-  const lk = pc.lk || {}, ks = ["sv", "ht", "hs"].filter((k) => lk[k]), sig = pc.id + ks.join();
+  const lk = peerLk(pc), ks = ["sv", "ht", "hs"].filter((k) => lk[k]), sig = pc.id + ks.join();
   if (!ks.length || POL_DISMISS[sig]) { if (ln) ln.remove(); ln = null; }
   else {
     if (!ln) { ln = h("div", { id: "lknote", class: "lknote" }); ln.addEventListener("click", () => { POL_DISMISS[ln.dataset.sig] = 1; ln.remove(); }); hd.after(ln); }
@@ -4085,25 +4140,56 @@ function polTick() {
   if (tn) { if (on) tn.textContent = POLTX("typing"); else tn.remove(); }
 }
 setInterval(polTick, 1500);
-// واجهة الإعدادات: c فارغ = الافتراضي العام، وإلا فهذه المحادثة وحدها
+// واجهة الإعدادات: c فارغ = الافتراضي العام، وإلا فهذه المحادثة وحدها (نفس العناصر في الإعدادات العامة وإعدادات المحادثة، دون الخروج منها)
 function polBlock(c, render) {
-  const chatId = c && c.chatId, cur = () => (c ? polOf(chatId) : POL.g);
+  const chatId = c && c.chatId;
+  polRender = render;
+  const cur = () => (c ? polOf(chatId) : POL.g);
   const setKeys = (obj) => {
-    if (c) POL.c[chatId] = { ...(POL.c[chatId] || {}), ...obj }; else POL.g = { ...POL.g, ...obj };
-    savePol(); syncLocks(); render();
+    const clean = polPart(obj);
+    if (c) { if (!polSafeId(chatId)) return; POL.c[chatId] = { ...(Object.prototype.hasOwnProperty.call(POL.c, chatId) ? POL.c[chatId] : {}), ...clean }; }
+    else POL.g = { ...POL.g, ...clean };
+    savePol(); polScrub(); syncLocks(); render();
   };
+  const row = (label, on, fn) => mkBar(h("span", { class: "grow" }, label), h("span", { class: "lkst " + (on ? "on" : "off") }, POLTX(on ? "locked" : "unlocked")), mkSwitch(!!on, fn, label));
   const allOn = POL_KEYS.every((k) => cur()[k]);
+  const lkTxt = (l) => { const ks = ["sv", "ht", "hs"].filter((k) => l[k]); return ks.length ? ks.map((k) => POLTX("n_" + k)).join("، ") : POLTX("none"); };
   const out = [
     h("h4", { class: "h4" }, POLTX("title")),
-    mkBar(h("span", { class: "grow" }, POLTX("all")), mkSwitch(allOn, () => { const v = allOn ? 0 : 1; setKeys(Object.fromEntries(POL_KEYS.map((k) => [k, v]))); }, POLTX("all"))),
-    ...POL_KEYS.map((k) => mkBar(h("span", { class: "grow" }, POLTX(k)), mkSwitch(!!cur()[k], () => setKeys({ [k]: cur()[k] ? 0 : 1 }), POLTX(k)))),
+    row(POLTX("all"), allOn, () => setKeys(Object.fromEntries(POL_KEYS.map((k) => [k, allOn ? 0 : 1])))),
+    ...POL_KEYS.map((k) => row(POLTX(k), cur()[k], () => setKeys({ [k]: cur()[k] ? 0 : 1 }))),
     h("p", { class: "ns-note" }, POLTX("shot") + " " + POLTX("note_sv")),
     h("p", { class: "ns-note" }, POLTX(c ? "chatNote" : "gNote"))
   ];
+  const chips = h("div", { class: "chips" });
+  const spread = h("button", { type: "button", class: "small" }, POLTX("spread"));
+  spread.addEventListener("click", () => {
+    if (!confirm(POLTX("spreadAsk"))) return;
+    POL.g = polNorm(cur()); POL.c = {}; savePol(); polScrub(); syncLocks(); toast(POLTX("spreadDone")); render();
+  });
+  const reset = h("button", { type: "button", class: "small" }, "↺ " + POLTX("resetPol"));
+  reset.addEventListener("click", () => {
+    if (!confirm(POLTX("resetPolAsk"))) return;
+    if (c) { if (polSafeId(chatId)) POL.c[chatId] = { ...POL_DEF }; } else POL.g = { ...POL_DEF };
+    savePol(); polScrub(); syncLocks(); toast(POLTX("resetDone")); render();
+  });
+  chips.append(spread, reset);
+  out.push(chips);
+  // إشعارات الأطراف: داخل نفس الشاشة دون مغادرة المحادثة
   if (c) {
-    const b = h("button", { type: "button", class: "small" }, POLTX("spread"));
-    b.addEventListener("click", () => { if (!confirm(POLTX("spreadAsk"))) return; POL.g = { ...polOf(chatId) }; POL.c = {}; savePol(); syncLocks(); toast(POLTX("spreadDone")); render(); });
-    out.push(b);
+    const sees = POL.p[c.id] ? ["sv", "ht", "hs"].filter((k, i) => POL.p[c.id][i] === "1").map((k) => POLTX("n_" + k)).join("، ") || POLTX("none") : POLTX("none");
+    out.push(h("p", { class: "ns-note" }, POLTX("peerSees") + sees), h("p", { class: "ns-note" }, POLTX("peerLocks") + lkTxt(peerLk(c))));
+    const nb = h("button", { type: "button", class: "small" }, POLTX("notify"));
+    nb.addEventListener("click", () => { delete POL.p[c.id]; polCool = 0; syncLocks(); toast(POLTX("notified")); render(); });
+    out.push(nb);
+  } else {
+    const fr = contacts.filter((x) => x.status === "accepted" && ["sv", "ht", "hs"].some((k) => peerLk(x)[k]));
+    out.push(h("h4", { class: "h4" }, POLTX("friendsLk")));
+    if (!fr.length) out.push(h("p", { class: "ns-note" }, POLTX("none")));
+    else fr.forEach((x) => out.push(h("p", { class: "ns-note" }, (x.name || "") + ": " + lkTxt(peerLk(x)))));
+    const nb = h("button", { type: "button", class: "small" }, POLTX("notify"));
+    nb.addEventListener("click", () => { POL.p = {}; polCool = 0; syncLocks(); toast(POLTX("notified")); render(); });
+    out.push(nb);
   }
   return out;
 }
