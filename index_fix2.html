@@ -8,7 +8,7 @@
   04 APPEARANCE_PRIVACY_NAMES_PRESENCE  05 CHAT_SEARCH_NAV_SETTINGS
   06 HIVE  07 TEXT_TOOLS_WHEEL_SETTINGS_FOCUS  08 BRAND_SIGNATURE
   09 ACCOUNT_RECOVERY_WORDS  10 E2EE  11 INVITES_AVATARS_TICKS
-  12 SCREENS  13 MESSAGES_MEDIA  14 BACK_GUARD_START  15 NAVBAR
+  12 SCREENS  13 MESSAGES_MEDIA  14 BACK_GUARD_START  15 NAVBAR  16 PRIVACY_POLICY
   القاعدة: هذه النسخة تضيف تعليقات فقط، لا تغيّر أي سلوك ===== -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -668,6 +668,10 @@
   html[data-nav] .wxz { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   html[data-nav] #taptip { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   @media (max-height: 420px) { #ibfnav { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)); } #ibfnav .nb { width: 44px; height: 38px; } #ibfnav .nb.nbc { width: 52px; height: 44px; } }
+  /* FIX3 · قيود الخصوصية */
+  .lknote { font-size: 12px; padding: 5px 12px; background: color-mix(in srgb, #EBC862 16%, transparent); border-bottom: 1px solid var(--line); cursor: pointer; }
+  .typnote { font-size: 12px; padding: 3px 12px; opacity: .85; }
+  body.savelock img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
 </style>
 </head>
 <body>
@@ -1431,7 +1435,7 @@ try { myStatusPref = localStorage.getItem("ibf_mystatus") === "busy" ? "busy" : 
 async function writePresence(state) {
   if (!me || !db) return;
   const ex = {};
-  if (!presExtraBlocked) { if (Object.keys(MYRCV).length) ex.rcv = MYRCV; if (SEEN_ON && Object.keys(MYSEEN).length) ex.seen = MYSEEN; }
+  if (!presExtraBlocked) { if (Object.keys(MYRCV).length) ex.rcv = MYRCV; if (Object.keys(MYSEEN).length) ex.seen = MYSEEN; }
   try { await setDoc(doc(db, "presence", me.uid), { pstate: state, pts: serverTimestamp(), allowRename: allowRenameMe, ...ex }, { merge: true }); }
   catch (e) {
     if (Object.keys(ex).length) { presExtraBlocked = true; return writePresence(state); }
@@ -1452,7 +1456,7 @@ function presSync() {
     if (presSubs[id]) continue;
     presSubs[id] = onSnapshot(doc(db, "presence", id), (snap) => {
       const d = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : {};
-      PRES[id] = { state: d.pstate || "offline", ts: d.pts && d.pts.toMillis ? d.pts.toMillis() : 0, allowRename: d.allowRename === true, rcv: d.rcv || {}, seen: d.seen || {} }; setTimeout(refreshTicks, 0);
+      PRES[id] = { state: d.pstate || "offline", ts: d.pts && d.pts.toMillis ? d.pts.toMillis() : 0, allowRename: d.allowRename === true, rcv: d.rcv || {}, seen: d.seen || {}, typ: d.typ || {} }; setTimeout(refreshTicks, 0);
       renderContacts();
     }, () => { PRES[id] = { unknown: true }; renderContacts(); });
   }
@@ -1521,7 +1525,7 @@ function buildPrivacy(render) {
         allowRenameMe = !allowRenameMe; try { localStorage.setItem("ibf_allowrn", allowRenameMe ? "1" : "0"); } catch (_) {}
         writePresence(myStatusPref === "busy" ? "busy" : "online"); render();
       }, s9("allow"))),
-      mkBar(h("span", { class: "grow" }, TICKT("seenpref")), mkSwitch(SEEN_ON, () => { SEEN_ON = !SEEN_ON; try { localStorage.setItem("ibf_seen_off", SEEN_ON ? "0" : "1"); } catch (_) {} render(); }, TICKT("seenpref"))),
+      ...polBlock(null, render),
       h("h4", { class: "h4" }, s9("friends")),
       ...contacts.filter((c) => c.status === "accepted").map(friendRow)
     ];
@@ -1651,10 +1655,10 @@ function buildBlocked(render) {
     list.length ? null : h("p", { class: "ns-note" }, s9("no_blocked")),
     ...list.map((c) => {
       const b = h("button", { type: "button", class: "small" }, s9("unblock"));
-      b.addEventListener("click", async () => {
+      b.addEventListener("click", () => {
         if (!confirm(s9("unblock_ask") + (c.name || ""))) return;
-        try { await updateDoc(doc(db, "users", me.uid, "contacts", c.id), { status: "accepted" }); setTimeout(render, 500); }
-        catch (e) { alert(explain(e)); }
+        updateDoc(doc(db, "users", me.uid, "contacts", c.id), { status: "accepted" }).catch((e) => alert(explain(e)));
+        setTimeout(render, 300);
       });
       return mkBar(h("span", { class: "grow" }, c.name || t(32)), b);
     })
@@ -1817,10 +1821,11 @@ function openChatSettings(c, redraw) {
     br.addEventListener("input", () => { UI.bright = +br.value; bv.textContent = br.value + "%"; applyUI(); });
     br.addEventListener("change", saveUI);
     const blk = h("button", { type: "button", class: "primary blockbtn" }, t(35));
-    blk.addEventListener("click", async () => {
+    blk.addEventListener("click", () => {
       if (!confirm(t(68) + (c.name || t(69)) + t(32))) return;
-      try { await updateDoc(doc(db, "users", me.uid, "contacts", c.id), { status: "blocked" }); close(); backFromChat(); }
-      catch (e) { alert(explain(e)); }
+      // FIX3: الحظر فوري محلياً ويُزامَن عند عودة الشبكة؛ لو رفضه الخادم تعود الحالة تلقائياً وتظهر رسالة
+      updateDoc(doc(db, "users", me.uid, "contacts", c.id), { status: "blocked" }).catch((e) => alert(explain(e)));
+      close(); backFromChat();
     });
     const tfBtn = h("button", { type: "button", class: "sbox" }, mkBar(h("span", { class: "emb" }, "Aa"), h("span", { class: "grow" }, s9("bx_text")), h("span", { class: "chev" }, LANG === "ar" ? "‹" : "›")));
     tfBtn.addEventListener("click", openSettings);      // نفس نافذة النصوص والخطوط العامة (نفس TB و ibf_tb)
@@ -1844,6 +1849,7 @@ function openChatSettings(c, redraw) {
       h("h4", { class: "h4" }, s9("hv_live")),
       mkBar(h("span", { class: "grow" }, s9("hv_live")), mkSwitch(HV.live, () => { HV.live = !HV.live; saveHV(); redraw(); render(); }, s9("hv_live"))),
       h("p", { class: "ns-note" }, s9("hv_live_note")),
+      ...polBlock(c, render),
       h("h4", { class: "h4" }, t(35)),
       h("p", { class: "ns-note" }, s9("block_note")),
       blk
@@ -2010,6 +2016,7 @@ const hiveAll = () => hiveTx("readonly", (st) => st.getAll());
 const hiveDel = (id) => hiveTx("readwrite", (st) => st.delete(id));
 async function hiveSaveMsg(c, m) {
   if (m.deleted) return;
+  if ((m.hasFile || m.hasImage || m.image || m.thumb) && chatSaveLocked(c)) { toast(POLTX("nosave")); return; }
   const base = { id: c.chatId + ":" + m.id, chatName: dispName(c) || c.name || "", ms: msgMs(m), mine: m.from === me.uid };
   const small = typeof m.thumb === "string" ? m.thumb : m.image;
   if (m.hasFile) {
@@ -3173,6 +3180,7 @@ const addFailed = (c, text) => { (FAILED[c.chatId] = FAILED[c.chatId] || []).pus
 const removeFailed = (c, fid) => { const k = String(fid).replace(/^f:/, ""); FAILED[c.chatId] = (FAILED[c.chatId] || []).filter((f) => f.id !== k); };
 function tickState(el) {
   if (el.dataset.pend === "1") return "sending";
+  if (polOf(el.dataset.chat).pk) return "sent";
   const ts = +el.dataset.ts, p = PRES[el.dataset.cid] || {};
   if (((p.seen || {})[el.dataset.chat] || 0) >= ts) return "seen";
   if (((p.rcv || {})[el.dataset.chat] || 0) >= ts) return "rcv";
@@ -3186,8 +3194,8 @@ function applyTick(el) {
 function refreshTicks() { document.querySelectorAll(".tick[data-cid]").forEach(applyTick); const x = window.__chatCtx; if (x) placeSeenAvatars(x.box, x.list, x.c); }
 function bumpMap(map, chatId, ts) { if (!(ts > (map[chatId] || 0))) return false; map[chatId] = ts; return true; }
 function presFlush() { clearTimeout(presFlushT); presFlushT = setTimeout(() => writePresence(myStatusPref === "busy" ? "busy" : "online"), 700); }
-function markRcv(chatId, ts) { if (bumpMap(MYRCV, chatId, ts)) presFlush(); }
-function markSeen(chatId, ts) { if (!SEEN_ON) return; if (bumpMap(MYSEEN, chatId, ts)) { bumpMap(MYRCV, chatId, ts); presFlush(); } }
+function markRcv(chatId, ts) { if (polOf(chatId).hs) return; if (bumpMap(MYRCV, chatId, ts)) presFlush(); }
+function markSeen(chatId, ts) { if (polOf(chatId).hs) return; if (bumpMap(MYSEEN, chatId, ts)) { bumpMap(MYRCV, chatId, ts); presFlush(); } }
 function markSeenItems(c, list) {
   if (document.hidden) return;
   let ts = 0;
@@ -3205,6 +3213,7 @@ function peerPair(c) {
 function placeSeenAvatars(box, list, c) {
   if (!box || !box.isConnected) return;
   box.querySelectorAll(".seenav").forEach((n) => n.remove());
+  if (polOf(c.chatId).pk) return;
   const p = PRES[c.id] || {};
   const seenTs = ((p.seen || {})[c.chatId]) || 0;
   let lastSeenMine = null, lastTheirs = null;
@@ -3547,7 +3556,7 @@ async function fullRetry(m, c) {
   return null;
 }
 function openImage(src) {
-  const save = h("a", { href: src, download: "ibeefree.jpg", style: "position:fixed;top:12px;inset-inline-end:12px;color:#fff;background:#0008;padding:8px 12px;border-radius:10px;text-decoration:none" }, t(50));
+  const save = saveLocked() ? h("span", {}) : h("a", { href: src, download: "ibeefree.jpg", style: "position:fixed;top:12px;inset-inline-end:12px;color:#fff;background:#0008;padding:8px 12px;border-radius:10px;text-decoration:none" }, t(50));
   save.addEventListener("click", (e) => e.stopPropagation());
   const bk = hback(() => ov.remove());
   bk.style.cssText = "position:fixed;top:12px;inset-inline-start:12px";
@@ -3610,6 +3619,7 @@ function renderMsg(m, c) {
   if (m.hasFile) {
     const fb = h("button", { class: "small" }, "📄 " + (m.fileName || t(53)) + " (" + Math.round((m.fileSize || 0) / 1024) + t(54));
     fb.addEventListener("click", async () => {
+      if (chatSaveLocked(c)) { toast(POLTX("nosave")); return; }
       const d = await fullOf(m, c);
       if (!d) { alert(t(55)); return; }
       const a = h("a", { href: d, download: m.fileName || "file" });
@@ -3993,6 +4003,110 @@ function navUp() {
   setInterval(sync, 1000);   // احتياط: لو تأخر تعيين المستخدم عن رسم الشاشة
   sync();
 })();
+
+/* ============================================================
+   ZONE 16 | PRIVACY_POLICY (FIX3)
+   الطبقة: بيانات + منطق + واجهة
+   قيود الخصوصية: افتراضية عامة + تخصيص لكل محادثة + إشعار الطرف الآخر + أوفلاين مع تراجع
+   sv=منع الحفظ  ht=إخفاء كتابتي  hs=إخفاء قراءتي وتسليمي  pt=لا أعرض كتابته  pk=لا أعرض علاماته
+   ============================================================ */
+const POL_KEYS = ["sv", "ht", "hs", "pt", "pk"];
+const POL_DEF = { sv: 1, ht: 1, hs: 1, pt: 0, pk: 0 };   // الأمان مفعّل افتراضياً
+const POLT = {
+  ar: { title: "قيود الخصوصية والأمان", all: "قفل شامل", sv: "منع حفظ الصور والملفات والفيديو", ht: "إخفاء حالة كتابتي عن الطرف الآخر", hs: "إخفاء علامات قراءتي وتسليمي", pt: "عدم عرض كتابة الطرف الآخر لي", pk: "عدم عرض علامات قراءته وتسليمه لي",
+    shot: "منع لقطة الشاشة وتسجيلها غير ممكن داخل المتصفح، ويتوفر مع نسخة أندرويد (APK).", note_sv: "منع الحفظ يعمل على واجهة التطبيق فقط.", chatNote: "هذه الإعدادات خاصة بهذه المحادثة فقط.", gNote: "الإعدادات الافتراضية لكل محادثة ليس لها إعداد خاص.",
+    spread: "تعميم على كل المحادثات", spreadAsk: "تطبيق هذه الإعدادات على كل المحادثات؟", spreadDone: "تم التعميم", nosave: "الحفظ مقفل في هذه المحادثة", fail: "رفض الخادم الإعداد فأُعيد إلى حالته السابقة", typing: "يكتب الآن…",
+    peer: "الطرف الآخر يغلق بعض الميزات للتفاهم بينكما: ", n_sv: "حفظ الملفات", n_ht: "إظهار كتابته", n_hs: "علامات قراءته" },
+  en: { title: "Privacy & security limits", all: "Lock everything", sv: "Block saving images, files and videos", ht: "Hide my typing from them", hs: "Hide my read and delivered marks", pt: "Don't show me their typing", pk: "Don't show me their read marks",
+    shot: "Blocking screenshots and recording is not possible in a browser; it will come with the Android (APK) version.", note_sv: "Save blocking works in the app interface only.", chatNote: "These settings apply to this chat only.", gNote: "Defaults for every chat without its own setting.",
+    spread: "Apply to all chats", spreadAsk: "Apply these settings to all chats?", spreadDone: "Applied to all", nosave: "Saving is locked in this chat", fail: "The server refused the setting; it was reverted", typing: "typing…",
+    peer: "The other side locks some features so you can understand each other: ", n_sv: "saving files", n_ht: "showing their typing", n_hs: "their read marks" },
+  fr: { title: "Limites de confidentialité", all: "Tout verrouiller", sv: "Bloquer l'enregistrement des images, fichiers et vidéos", ht: "Masquer ma saisie", hs: "Masquer mes marques de lecture et réception", pt: "Ne pas afficher sa saisie", pk: "Ne pas afficher ses marques de lecture",
+    shot: "Bloquer captures et enregistrement d'écran est impossible dans un navigateur; ce sera possible avec la version Android (APK).", note_sv: "Le blocage de l'enregistrement agit seulement dans l'interface.", chatNote: "Ces réglages ne concernent que cette discussion.", gNote: "Valeurs par défaut des discussions sans réglage propre.",
+    spread: "Appliquer à toutes", spreadAsk: "Appliquer ces réglages à toutes les discussions ?", spreadDone: "Appliqué à toutes", nosave: "L'enregistrement est verrouillé ici", fail: "Le serveur a refusé le réglage; il a été annulé", typing: "écrit…",
+    peer: "L'autre personne verrouille certaines fonctions pour que vous vous compreniez : ", n_sv: "l'enregistrement", n_ht: "l'affichage de sa saisie", n_hs: "ses marques de lecture" }
+};
+const POLTX = (k) => (POLT[LANG] || POLT.en)[k];
+let POL = { g: { ...POL_DEF }, c: {}, p: {} }, polBlocked = false, typBlocked = false, lastTyp = 0;
+const POL_DISMISS = {};
+try {
+  const j = JSON.parse(localStorage.getItem("ibf_pol") || "null");
+  if (j && j.g) POL = { g: { ...POL_DEF, ...j.g }, c: j.c || {}, p: j.p || {} };
+  else if (localStorage.getItem("ibf_seen_off") === "0") POL.g.hs = 0;   // من اختار سابقاً إظهار علامة القراءة يبقى اختياره
+} catch (_) {}
+let POL_GOOD = JSON.stringify(POL);
+const savePol = () => { try { localStorage.setItem("ibf_pol", JSON.stringify(POL)); } catch (_) {} };
+const polOf = (chatId) => ({ ...POL.g, ...(POL.c[chatId] || {}) });
+const peerOf = (c) => contacts.find((x) => x.id === c.id) || c;
+const chatSaveLocked = (c) => !!(c && (polOf(c.chatId).sv || (peerOf(c).lk || {}).sv));
+const saveLocked = () => chatSaveLocked(curChat ? contacts.find((x) => x.id === curChat) : null);
+function polRevert() { try { POL = JSON.parse(POL_GOOD); } catch (_) {} savePol(); toast(POLTX("fail")); }
+// دفع ما أغلقتُه إلى الطرف الآخر ليظهر له التنبيه. محلياً فوري، والخادم لاحقاً؛ عند الرفض نعود لآخر حالة مقبولة
+function syncLocks() {
+  if (!me || !db || polBlocked) return;
+  for (const c of contacts) {
+    if (c.status !== "accepted" || !c.chatId) continue;
+    const e = polOf(c.chatId), bits = [e.sv, e.ht, e.hs].map((v) => (v ? 1 : 0)).join("");
+    if (POL.p[c.id] === bits) continue;
+    POL.p[c.id] = bits; savePol();
+    updateDoc(doc(db, "users", c.id, "contacts", me.uid), { lk: { sv: !!e.sv, ht: !!e.ht, hs: !!e.hs } })
+      .then(() => { POL_GOOD = JSON.stringify(POL); })
+      .catch((err) => { console.warn("lk", err); polBlocked = true; polRevert(); });
+  }
+}
+// إرسال حالة "يكتب" (مرة كل 3 ثوانٍ، وليس بلا شبكة، ولا عند إخفائها)
+document.addEventListener("input", (e) => {
+  if (!me || !db || typBlocked || !curChat || !e.target.classList || !e.target.classList.contains("msgbox")) return;
+  const pc = contacts.find((x) => x.id === curChat);
+  if (!pc || !pc.chatId || polOf(pc.chatId).ht || navigator.onLine === false || Date.now() - lastTyp < 3000) return;
+  lastTyp = Date.now();
+  setDoc(doc(db, "presence", me.uid), { typ: { [pc.chatId]: serverTimestamp() } }, { merge: true }).catch((err) => { typBlocked = true; console.warn("typ", err); });
+}, true);
+// ردع الحفظ بالضغط المطوّل أو السحب عند قفل الحفظ
+["contextmenu", "dragstart"].forEach((ev) => document.addEventListener(ev, (e) => { if (saveLocked() && e.target && e.target.closest && e.target.closest("img, video")) e.preventDefault(); }, true));
+function polTick() {
+  if (!me) return;
+  syncLocks();
+  const pc = curChat ? contacts.find((x) => x.id === curChat) : null;
+  document.body.classList.toggle("savelock", !!pc && chatSaveLocked(pc));
+  const hd = pc ? document.querySelector(".screen > header") : null;
+  let ln = document.getElementById("lknote"), tn = document.getElementById("typnote");
+  if (!hd) { if (ln) ln.remove(); if (tn) tn.remove(); return; }
+  if (chatSaveLocked(pc)) document.querySelectorAll("video").forEach((v) => { v.setAttribute("controlsList", "nodownload"); v.disablePictureInPicture = true; });
+  const lk = pc.lk || {}, ks = ["sv", "ht", "hs"].filter((k) => lk[k]), sig = pc.id + ks.join();
+  if (!ks.length || POL_DISMISS[sig]) { if (ln) ln.remove(); ln = null; }
+  else {
+    if (!ln) { ln = h("div", { id: "lknote", class: "lknote" }); ln.addEventListener("click", () => { POL_DISMISS[ln.dataset.sig] = 1; ln.remove(); }); hd.after(ln); }
+    ln.dataset.sig = sig; ln.textContent = POLTX("peer") + ks.map((k) => POLTX("n_" + k)).join("، ");
+  }
+  const ty = PRES[pc.id] && PRES[pc.id].typ && PRES[pc.id].typ[pc.chatId], ms = ty ? (ty.toMillis ? ty.toMillis() : +ty) : 0;
+  const on = !!ms && Date.now() - ms < 7000 && !polOf(pc.chatId).pt;
+  if (on && !tn) { tn = h("div", { id: "typnote", class: "typnote" }); (ln || hd).after(tn); }
+  if (tn) { if (on) tn.textContent = POLTX("typing"); else tn.remove(); }
+}
+setInterval(polTick, 1500);
+// واجهة الإعدادات: c فارغ = الافتراضي العام، وإلا فهذه المحادثة وحدها
+function polBlock(c, render) {
+  const chatId = c && c.chatId, cur = () => (c ? polOf(chatId) : POL.g);
+  const setKeys = (obj) => {
+    if (c) POL.c[chatId] = { ...(POL.c[chatId] || {}), ...obj }; else POL.g = { ...POL.g, ...obj };
+    savePol(); syncLocks(); render();
+  };
+  const allOn = POL_KEYS.every((k) => cur()[k]);
+  const out = [
+    h("h4", { class: "h4" }, POLTX("title")),
+    mkBar(h("span", { class: "grow" }, POLTX("all")), mkSwitch(allOn, () => { const v = allOn ? 0 : 1; setKeys(Object.fromEntries(POL_KEYS.map((k) => [k, v]))); }, POLTX("all"))),
+    ...POL_KEYS.map((k) => mkBar(h("span", { class: "grow" }, POLTX(k)), mkSwitch(!!cur()[k], () => setKeys({ [k]: cur()[k] ? 0 : 1 }), POLTX(k)))),
+    h("p", { class: "ns-note" }, POLTX("shot") + " " + POLTX("note_sv")),
+    h("p", { class: "ns-note" }, POLTX(c ? "chatNote" : "gNote"))
+  ];
+  if (c) {
+    const b = h("button", { type: "button", class: "small" }, POLTX("spread"));
+    b.addEventListener("click", () => { if (!confirm(POLTX("spreadAsk"))) return; POL.g = { ...polOf(chatId) }; POL.c = {}; savePol(); syncLocks(); toast(POLTX("spreadDone")); render(); });
+    out.push(b);
+  }
+  return out;
+}
 
 function start() {
   if (window.visualViewport) {          // الكيبورد: ارتفاع الصفحة = المساحة المرئية فعلاً
