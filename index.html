@@ -670,8 +670,37 @@
   @media (max-height: 420px) { #ibfnav { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)); } #ibfnav .nb { width: 44px; height: 38px; } #ibfnav .nb.nbc { width: 52px; height: 44px; } }
   /* FIX3 · قيود الخصوصية */
   .lknote { font-size: 12px; padding: 5px 12px; background: color-mix(in srgb, #EBC862 16%, transparent); border-bottom: 1px solid var(--line); cursor: pointer; }
+  .avwrap { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+  .avlab { font-size: 9px; line-height: 1; opacity: .85; white-space: nowrap; }
+  .small.off { opacity: .5; }
   .typnote { font-size: 12px; padding: 3px 12px; opacity: .85; }
   body.savelock img { -webkit-touch-callout: none; -webkit-user-drag: none; user-select: none; }
+  /* FIX4 · مفاتيح سداسية كاملة: مسار سداسي ثابت، وحالة التفعيل ذهبية مع علامة ✓ داخل المقبض */
+  .hsw { position: relative; isolation: isolate; display: block; flex: none; width: 58px; height: 32px; padding: 0; border: 0; border-radius: 0; direction: ltr; background: #6C7589; clip-path: polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%); transition: none; }
+  .hsw::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #0B1830; clip-path: polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%); }
+  .hsw i { position: absolute; top: 50%; left: 9px; width: 22px; height: 24px; margin-top: -12px; display: grid; place-items: center; background: #C9D1E0; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); transform: none; transition: transform .18s; }
+  .hsw i::after { content: ""; }
+  .hsw.on { background: linear-gradient(135deg,#EBC862,#D4A22F); }
+  .hsw.on::before { background: linear-gradient(90deg,#D4A22F,#EBC862); }
+  .hsw.on i, html[dir="rtl"] .hsw.on i { transform: translateX(26px); background: #0B1830; }
+  .hsw.on i::after { content: "\2713"; color: #EBC862; font-size: 13px; font-weight: 900; line-height: 1; }
+  html[data-theme="xray"] .hsw.on { background: linear-gradient(135deg,#7AD7FF,#3A8DFF); }
+  html[data-theme="xray"] .hsw.on::before { background: linear-gradient(90deg,#3A8DFF,#7AD7FF); }
+  html[data-theme="xray"] .hsw.on i::after { color: #7AD7FF; }
+  .hsw:focus-visible { outline: 2px solid #EBC862; outline-offset: 2px; }
+  .hsw:disabled { opacity: .4; }
+  body.savelock video::-internal-media-controls-download-button { display: none; }
+  /* ===== FIX5: رأس المحادثة فوق المحتوى، والنص الطويل لا يمر تحت الأزرار ===== */
+  .screen > header { position: relative; z-index: 30; flex: none; background: var(--hdr); }
+  .screen > header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .screen > header > button, .screen > header > .peers { flex: none; position: relative; z-index: 1; }
+  .screen > .msgs { position: relative; z-index: 0; }
+  /* ===== FIX5: الشريط السفلي معطّل، مضغوط، ومساحة محجوزة لأزرار مستقبلية ===== */
+  #ibfnav { gap: 18px; padding: 2px 12px calc(2px + env(safe-area-inset-bottom, 0px)); min-height: 0; }
+  #ibfnav .nb, #ibfnav .nb.nbc { width: 30px; height: 26px; opacity: .3; pointer-events: none; cursor: default; }
+  #ibfnav .nb svg, #ibfnav .nb.nbc svg { width: 14px; height: 14px; }
+  #ibfnav .nb:active > span { background: var(--card); color: var(--title, #EBC862); }
+  @media (max-height: 420px) { #ibfnav { padding-top: 1px; padding-bottom: calc(1px + env(safe-area-inset-bottom, 0px)); } #ibfnav .nb, #ibfnav .nb.nbc { width: 26px; height: 22px; } }
 </style>
 </head>
 <body>
@@ -1250,21 +1279,21 @@ const S9 = {
     myname: "اسمي", left: "تغييرات الاسم المتبقية: ", limit: "وصلت للحد الأقصى: 3 تغييرات فقط.", save: "حفظ", gen: "مولّد الأسماء", owner: "المالك / الأدمن",
     mystatus: "حالتي", st_auto: "تلقائي", st_busy: "مشغول", allow: "السماح لأصدقائي بتسميتي", friends: "تسمية الأصدقاء", nick: "تسمية", nick_ask: "اكتب التسمية (اتركها فارغة للحذف):",
     nick_locked: "هذا الصديق لم يسمح بتغيير اسمه بعد.", p_on: "متصل", p_busy: "مشغول", p_off: "غير متصل",
-    w_msg: "أهلاً بك في IBeeFree. ننصحك بزيارة صفحة About للتعرف على التطبيق.", w_open: "فتح About", w_later: "ذكّرني لاحقاً", w_ok: "فهمت", w_thanks: "✓ تم. شكراً لك", reading: "Reading Mode", reading_note: "يعمل داخل المحادثات فقط: تظهر الرسائل من الطرفين كأنها مكتوبة على ورقة أشعة طبية. لا يغيّر ثيمات التطبيق ولا يتأثر بها.", smaller: "أصغر", normal: "عادي", larger: "أكبر", layoutw: "عرض الواجهة الحالي:", sz_before: "قبل", sz_now: "الآن", sz_sample: "نص تجريبي للتحقق من الحجم", wh_title: "عجلة النص", wh_on: "العجلة السداسية العائمة", wh_reset: "إعادة العجلة لمكانها", wh_select: "تحديد", wh_hive: "مخزن العسل", wh_copy: "نسخ", wh_translate: "ترجمة", wh_undo: "تراجع", wh_paste: "لصق", wh_marker: "تلوين", wh_cut: "قص", wh_hint_tap: "المس رسالة أو حدّد نصاً أولاً.", wh_cut_hint: "القص يعمل في حقل الكتابة. تم نسخ النص.", wh_paste_denied: "منع المتصفح اللصق. اضغط مطولاً في حقل الكتابة.", wh_marker_hint: "التلوين يعمل على نص الرسائل.", wh_clear: "إزالة التلوين", wh_left: "يسار", wh_right: "يمين", wh_undo_l: "حرف بحرف", wh_undo_s: "هذه المرحلة", wh_undo_a: "الكل", wh_free: "حر", wh_ruler: "مسطرة", wh_nothing: "لا يوجد ما يُتراجع عنه", hv_nomatch: "لا يوجد في هذه الرسالة محتوى يناسب هذه الوجهة.", hv_notepad: "مفكرة", hv_gallery: "معرض", hv_video: "فيديو", hv_files: "ملفات", hv_videos: "الفيديو", btn_side: "مكان أزرار الإرسال والملفات", side_right: "يمين", side_left: "يسار", chat_set: "إعدادات المحادثة", quick: "تحكم سريع", flow: "تدفق الكلام", flow_down: "من الأعلى للأسفل (الأقدم أولاً)", flow_up: "الأحدث في الأعلى", browse: "نمط التصفح", m_vertical: "تمرير عمودي", m_horizontal: "تمرير أفقي", m_side: "تقليب جانبي (حسب اتجاه اللغة)", m_notepad: "تقليب للأعلى كالمفكرة", gest: "إيماءات السحب", gest_note: "اسحب من حافة الشاشة للرجوع. في التمرير العمودي: اسحب فقاعة جانباً لنسخ نصها.", block_note: "الحظر يوقف المراسلة مع هذا الصديق. سيُطلب تأكيدك قبل التنفيذ.", copied: "تم النسخ", today: "اليوم", yesterday: "أمس", search: "بحث في المحادثة", s_ph: "ابحث في الرسائل...", s_date: "التاريخ", s_from: "من الساعة", s_to: "إلى الساعة", s_topic: "الموضوع (Topic)", s_type: "النوع", t_all: "الكل", t_text: "نصوص", t_img: "صور", t_file: "ملفات", s_clear: "مسح الفلاتر", s_count: "نتيجة", s_topic_help: "الموضوع هو وسم تكتبه داخل الرسالة ويبدأ بعلامة # مثل #عمل أو #سفر. كل وسم موجود في هذه المحادثة يظهر هنا كزر. اضغط عليه لعرض الرسائل التي تحمل هذا الوسم فقط.", s_notopics: "لا توجد وسوم بعد. أضف وسماً داخل أي رسالة، مثل #عمل، وسيظهر هنا.", s_note: "يشمل آخر 200 رسالة محمّلة في المحادثة.", msg_actions: "إجراءات الرسالة", m_copy: "نسخ", m_select: "تحديد", m_delete: "حذف", selected: "المحدد:", only_own: "يمكنك حذف رسائلك فقط.", del_n: "حذف الرسائل المحددة؟ العدد: ", cancel: "إلغاء", tab_display: "العرض والخطوط", tab_nav: "التنقل", tab_priv: "الخصوصية والحظر", tab_snd: "الصوت والإشعارات", blocked: "الأصدقاء المحظورون", no_blocked: "لا يوجد أصدقاء محظورون.", unblock: "إلغاء الحظر", unblock_ask: "إلغاء الحظر عن ", rs_blue: "أشعة زرقاء باردة (Cool Blue X-Ray)", rs_mono: "أشعة أحادية اللون (X-Ray Monochrome)", rs_green: "أخضر نيون", rs_pink: "وردي نيون حار", rs_violet: "بنفسجي نيون", rs_warm: "توهج دافئ (ذهبي وأحمر)", rs_glasses: "أزرق عميق ونظارة صفراء نيون", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "الحروف التفاعلية", hv_next: "الهدف التالي:", hv_note_count: "يُحتسب ما ترسله أنت فقط، بحد أقصى 20 حرفاً لكل رسالة.", hv_letters: "تفصيل الحروف", hv_milestones: "المحطات", hv_perks: "الميزات المؤقتة", hv_perk_m: "ميزة المليون", hv_until: "حتى", hv_folder: "مجلد Hive", hv_images: "الصور", hv_texts: "النصوص", hv_other: "ملفات أخرى", hv_empty: "المجلد فارغ.", hv_delete: "حذف", hv_open: "فتح", hv_save: "حفظ في Hive Store", hv_saved: "تم الحفظ في Hive Store", sec_title: "رقم الأمان", sec_note: "قارن هذه الأرقام مع صديقك صوتياً أو وجهاً لوجه (وليس عبر هذه المحادثة). إن تطابقت فلا أحد يتنصّت على محادثتكما.", sec_ok: "موثّق ✓", sec_no: "غير موثّق بعد", sec_changed: "⚠ تغيّر الرقم منذ التوثيق: قد يكون مفتاح الصديق تغيّر أو استُبدل. تأكد منه قبل المتابعة.", sec_nokey: "لا يوجد بعد مفتاح تشفير لهذا الصديق أو لحسابك على هذا الجهاز. فعّل التشفير بإدخال كود الاسترجاع، وأعد إضافة الصديق إن لزم.", sec_mark: "تطابقت الأرقام: وثّق", sec_unmark: "إلغاء التوثيق", hl_stop: "إيقاف الحروف التفاعلية", hl_stopped: "أُوقفت الحروف التفاعلية. أعد تشغيلها من الإعدادات.", hv_live: "تفاعل الحروف في المحادثة", hv_live_note: "إيقافه يوقف تلوين الحروف داخل المحادثة فقط. العدّاد يواصل العمل في الخلفية ونتائجه في Hive Store.", hv_100: "وصلت إلى 100 حرف تفاعلي!", hv_gift: "بلغت {n} حرفاً تفاعلياً. هديتك قادمة قريباً.", hv_mil: "بلغت مليون حرف! فُعّلت ميزة كبيرة لمدة 7 أيام (التفاصيل لاحقاً).", hv_test: "تجربة مؤقتة (للاختبار فقط)" },
+    w_msg: "أهلاً بك في IBeeFree. ننصحك بزيارة صفحة About للتعرف على التطبيق.", w_open: "فتح About", w_later: "ذكّرني لاحقاً", w_ok: "فهمت", w_thanks: "✓ تم. شكراً لك", reading: "Reading Mode", reading_note: "يعمل داخل المحادثات فقط: تظهر الرسائل من الطرفين كأنها مكتوبة على ورقة أشعة طبية. لا يغيّر ثيمات التطبيق ولا يتأثر بها.", smaller: "أصغر", normal: "عادي", larger: "أكبر", layoutw: "عرض الواجهة الحالي:", sz_before: "قبل", sz_now: "الآن", sz_sample: "نص تجريبي للتحقق من الحجم", wh_title: "عجلة النص", wh_on: "العجلة السداسية العائمة", wh_reset: "إعادة العجلة لمكانها", wh_select: "تحديد", wh_hive: "مخزن العسل", wh_copy: "نسخ", wh_translate: "ترجمة", wh_undo: "تراجع", wh_paste: "لصق", wh_marker: "تلوين", wh_cut: "قص", wh_hint_tap: "المس رسالة أو حدّد نصاً أولاً.", wh_cut_hint: "القص يعمل في حقل الكتابة. تم نسخ النص.", wh_paste_denied: "منع المتصفح اللصق. اضغط مطولاً في حقل الكتابة.", wh_marker_hint: "التلوين يعمل على نص الرسائل.", wh_clear: "إزالة التلوين", wh_left: "يسار", wh_right: "يمين", wh_undo_l: "حرف بحرف", wh_undo_s: "هذه المرحلة", wh_undo_a: "الكل", wh_free: "حر", wh_ruler: "مسطرة", wh_nothing: "لا يوجد ما يُتراجع عنه", hv_nomatch: "لا يوجد في هذه الرسالة محتوى يناسب هذه الوجهة.", hv_notepad: "مفكرة", hv_gallery: "معرض", hv_video: "فيديو", hv_files: "ملفات", hv_videos: "الفيديو", btn_side: "مكان أزرار الإرسال والملفات", side_right: "يمين", side_left: "يسار", chat_set: "إعدادات المحادثة", quick: "تحكم سريع", flow: "تدفق الكلام", flow_down: "من الأعلى للأسفل (الأقدم أولاً)", flow_up: "الأحدث في الأعلى", browse: "نمط التصفح", m_vertical: "تمرير عمودي", m_horizontal: "تمرير أفقي", m_side: "تقليب جانبي (حسب اتجاه اللغة)", m_notepad: "تقليب للأعلى كالمفكرة", gest: "إيماءات السحب", gest_note: "اسحب من حافة الشاشة للرجوع. في التمرير العمودي: اسحب فقاعة جانباً لنسخ نصها.", block_note: "الحظر يوقف المراسلة مع هذا الصديق. سيُطلب تأكيدك قبل التنفيذ.", copied: "تم النسخ", today: "اليوم", yesterday: "أمس", search: "بحث في المحادثة", s_ph: "ابحث في الرسائل...", s_date: "التاريخ", s_from: "من الساعة", s_to: "إلى الساعة", s_topic: "الموضوع (Topic)", s_type: "النوع", t_all: "الكل", t_text: "نصوص", t_img: "صور", t_file: "ملفات", s_clear: "مسح الفلاتر", s_count: "نتيجة", s_topic_help: "الموضوع هو وسم تكتبه داخل الرسالة ويبدأ بعلامة # مثل #عمل أو #سفر. كل وسم موجود في هذه المحادثة يظهر هنا كزر. اضغط عليه لعرض الرسائل التي تحمل هذا الوسم فقط.", s_notopics: "لا توجد وسوم بعد. أضف وسماً داخل أي رسالة، مثل #عمل، وسيظهر هنا.", s_note: "يشمل آخر 200 رسالة محمّلة في المحادثة.", msg_actions: "إجراءات الرسالة", m_copy: "نسخ", m_select: "تحديد", m_delete: "حذف", selected: "المحدد:", only_own: "يمكنك حذف رسائلك فقط.", del_n: "حذف الرسائل المحددة؟ العدد: ", cancel: "إلغاء", tab_display: "العرض والخطوط", tab_nav: "التنقل", tab_priv: "الخصوصية والحظر", tab_snd: "الصوت والإشعارات", blocked: "الأصدقاء المحظورون", no_blocked: "لا يوجد أصدقاء محظورون.", unblock: "إلغاء الحظر", unblock_ask: "إلغاء الحظر عن ", rs_blue: "أشعة زرقاء باردة (Cool Blue X-Ray)", rs_mono: "أشعة أحادية اللون (X-Ray Monochrome)", rs_green: "أخضر نيون", rs_pink: "وردي نيون حار", rs_violet: "بنفسجي نيون", rs_warm: "توهج دافئ (ذهبي وأحمر)", rs_glasses: "أزرق عميق ونظارة صفراء نيون", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "الحروف التفاعلية", hv_next: "الهدف التالي:", hv_note_count: "يُحتسب ما ترسله أنت فقط، بحد أقصى 20 حرفاً لكل رسالة.", hv_letters: "تفصيل الحروف", hv_milestones: "المحطات", hv_perks: "الميزات المؤقتة", hv_perk_m: "ميزة المليون", hv_until: "حتى", hv_folder: "مجلد Hive", hv_images: "الصور", hv_texts: "النصوص", hv_other: "ملفات أخرى", hv_empty: "المجلد فارغ.", hv_delete: "حذف", hv_open: "فتح", hv_save: "حفظ في Hive Store", hv_saved: "تم الحفظ في Hive Store", hl_stop: "إيقاف الحروف التفاعلية", hl_stopped: "أُوقفت الحروف التفاعلية. أعد تشغيلها من الإعدادات.", hv_live: "تفاعل الحروف في المحادثة", hv_live_note: "إيقافه يوقف تلوين الحروف داخل المحادثة فقط. العدّاد يواصل العمل في الخلفية ونتائجه في Hive Store.", hv_100: "وصلت إلى 100 حرف تفاعلي!", hv_gift: "بلغت {n} حرفاً تفاعلياً. هديتك قادمة قريباً.", hv_mil: "بلغت مليون حرف! فُعّلت ميزة كبيرة لمدة 7 أيام (التفاصيل لاحقاً).", hv_test: "تجربة مؤقتة (للاختبار فقط)" },
   en: { bx_app: "Appearance & Themes", bx_text: "Text & Fonts", bx_snd: "Sound & Notifications", bx_size: "Size & Animation", bx_priv: "Privacy & Names",
     dark: "Dark mode", bright: "In-app brightness", themes: "Themes", themes_note: "These options are independent of the phone's settings.",
     scale: "Resize", fit360: "Fit 360dp", fontfine: "Font fine-tuning", dflt: "Default", anim: "Animation", a_full: "Full", a_fast: "Fast", a_off: "Off",
     myname: "My name", left: "Name changes left: ", limit: "Limit reached: only 3 name changes.", save: "Save", gen: "Name generator", owner: "Owner / Admin",
     mystatus: "My status", st_auto: "Auto", st_busy: "Busy", allow: "Let friends nickname me", friends: "Friend nicknames", nick: "Nickname", nick_ask: "Type the nickname (leave empty to clear):",
     nick_locked: "This friend hasn't allowed nicknames yet.", p_on: "Online", p_busy: "Busy", p_off: "Offline",
-    w_msg: "Welcome to IBeeFree. We recommend visiting the About page to get to know the app.", w_open: "Open About", w_later: "Remind me later", w_ok: "Got it", w_thanks: "✓ Done. Thank you", reading: "Reading Mode", reading_note: "Works inside chats only: messages from both sides look written on a medical X-ray sheet. It never changes the app themes and is not affected by them.", smaller: "Smaller", normal: "Normal", larger: "Larger", layoutw: "Current layout width:", sz_before: "Before", sz_now: "Now", sz_sample: "Sample text to check the size", wh_title: "Text wheel", wh_on: "Floating hexagonal wheel", wh_reset: "Reset wheel position", wh_select: "Select", wh_hive: "Hive Store", wh_copy: "Copy", wh_translate: "Translate", wh_undo: "Undo", wh_paste: "Paste", wh_marker: "Marker", wh_cut: "Cut", wh_hint_tap: "Tap a message or select text first.", wh_cut_hint: "Cut works in the input box. The text was copied.", wh_paste_denied: "The browser blocked pasting. Long-press in the input box.", wh_marker_hint: "Marker works on message text.", wh_clear: "Clear marks", wh_left: "Left", wh_right: "Right", wh_undo_l: "Letter", wh_undo_s: "This stage", wh_undo_a: "All", wh_free: "Free", wh_ruler: "Ruler", wh_nothing: "Nothing to undo", hv_nomatch: "This message has no content for that destination.", hv_notepad: "Notepad", hv_gallery: "Gallery", hv_video: "Video", hv_files: "Files", hv_videos: "Videos", btn_side: "Side of the Send and Files buttons", side_right: "Right", side_left: "Left", chat_set: "Chat settings", quick: "Quick controls", flow: "Conversation flow", flow_down: "Top to bottom (oldest first)", flow_up: "Newest on top", browse: "Browse mode", m_vertical: "Vertical scroll", m_horizontal: "Horizontal scroll", m_side: "Side flip (follows language direction)", m_notepad: "Flip up like a notepad", gest: "Swipe gestures", gest_note: "Swipe from the screen edge to go back. In vertical scroll: swipe a bubble sideways to copy its text.", block_note: "Blocking stops messaging with this friend. You will be asked to confirm.", copied: "Copied", today: "Today", yesterday: "Yesterday", search: "Search in chat", s_ph: "Search messages...", s_date: "Date", s_from: "From time", s_to: "To time", s_topic: "Topic", s_type: "Type", t_all: "All", t_text: "Text", t_img: "Images", t_file: "Files", s_clear: "Clear filters", s_count: "results", s_topic_help: "A topic is a tag you type inside a message, starting with # (for example #work or #travel). Every tag found in this chat appears here as a button. Tap one to show only the messages with that tag.", s_notopics: "No tags yet. Add one inside any message, like #work, and it will appear here.", s_note: "Covers the latest 200 messages loaded in the chat.", msg_actions: "Message actions", m_copy: "Copy", m_select: "Select", m_delete: "Delete", selected: "Selected:", only_own: "You can delete your own messages only.", del_n: "Delete the selected messages? Count: ", cancel: "Cancel", tab_display: "Display & Fonts", tab_nav: "Navigation", tab_priv: "Privacy & Blocking", tab_snd: "Sound & Notifications", blocked: "Blocked friends", no_blocked: "No blocked friends.", unblock: "Unblock", unblock_ask: "Unblock ", rs_blue: "Cool Blue X-Ray", rs_mono: "X-Ray Monochrome", rs_green: "Neon Green", rs_pink: "Neon Hot Pink", rs_violet: "Neon Violet", rs_warm: "Dual Warm Glow", rs_glasses: "Deep Blue & Neon Yellow", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Interactive letters", hv_next: "Next goal:", hv_note_count: "Only what you send is counted, up to 20 letters per message.", hv_letters: "Letter breakdown", hv_milestones: "Milestones", hv_perks: "Temporary perks", hv_perk_m: "Million perk", hv_until: "until", hv_folder: "Hive folder", hv_images: "Images", hv_texts: "Texts", hv_other: "Other files", hv_empty: "The folder is empty.", hv_delete: "Delete", hv_open: "Open", hv_save: "Save to Hive Store", hv_saved: "Saved to Hive Store", sec_title: "Security number", sec_note: "Compare these numbers with your friend by voice or in person (not through this chat). If they match, nobody is eavesdropping on your conversation.", sec_ok: "Verified ✓", sec_no: "Not verified yet", sec_changed: "⚠ The number changed since you verified it: your friend's key may have changed or been replaced. Check it before continuing.", sec_nokey: "There is no encryption key yet for this friend or for your account on this device. Turn on encryption by entering your recovery code, and re-add the friend if needed.", sec_mark: "Numbers match: verify", sec_unmark: "Remove verification", hl_stop: "Stop interactive letters", hl_stopped: "Interactive letters stopped. Turn them back on in Settings.", hv_live: "Letter interaction in chat", hv_live_note: "Turning it off stops coloring letters inside the chat only. The counter keeps running in the background and its results go to Hive Store.", hv_100: "You reached 100 interactive letters!", hv_gift: "You reached {n} interactive letters. Your gift is coming soon.", hv_mil: "You reached one million letters! A big feature is unlocked for 7 days (details later).", hv_test: "Temporary test (for testing only)" },
+    w_msg: "Welcome to IBeeFree. We recommend visiting the About page to get to know the app.", w_open: "Open About", w_later: "Remind me later", w_ok: "Got it", w_thanks: "✓ Done. Thank you", reading: "Reading Mode", reading_note: "Works inside chats only: messages from both sides look written on a medical X-ray sheet. It never changes the app themes and is not affected by them.", smaller: "Smaller", normal: "Normal", larger: "Larger", layoutw: "Current layout width:", sz_before: "Before", sz_now: "Now", sz_sample: "Sample text to check the size", wh_title: "Text wheel", wh_on: "Floating hexagonal wheel", wh_reset: "Reset wheel position", wh_select: "Select", wh_hive: "Hive Store", wh_copy: "Copy", wh_translate: "Translate", wh_undo: "Undo", wh_paste: "Paste", wh_marker: "Marker", wh_cut: "Cut", wh_hint_tap: "Tap a message or select text first.", wh_cut_hint: "Cut works in the input box. The text was copied.", wh_paste_denied: "The browser blocked pasting. Long-press in the input box.", wh_marker_hint: "Marker works on message text.", wh_clear: "Clear marks", wh_left: "Left", wh_right: "Right", wh_undo_l: "Letter", wh_undo_s: "This stage", wh_undo_a: "All", wh_free: "Free", wh_ruler: "Ruler", wh_nothing: "Nothing to undo", hv_nomatch: "This message has no content for that destination.", hv_notepad: "Notepad", hv_gallery: "Gallery", hv_video: "Video", hv_files: "Files", hv_videos: "Videos", btn_side: "Side of the Send and Files buttons", side_right: "Right", side_left: "Left", chat_set: "Chat settings", quick: "Quick controls", flow: "Conversation flow", flow_down: "Top to bottom (oldest first)", flow_up: "Newest on top", browse: "Browse mode", m_vertical: "Vertical scroll", m_horizontal: "Horizontal scroll", m_side: "Side flip (follows language direction)", m_notepad: "Flip up like a notepad", gest: "Swipe gestures", gest_note: "Swipe from the screen edge to go back. In vertical scroll: swipe a bubble sideways to copy its text.", block_note: "Blocking stops messaging with this friend. You will be asked to confirm.", copied: "Copied", today: "Today", yesterday: "Yesterday", search: "Search in chat", s_ph: "Search messages...", s_date: "Date", s_from: "From time", s_to: "To time", s_topic: "Topic", s_type: "Type", t_all: "All", t_text: "Text", t_img: "Images", t_file: "Files", s_clear: "Clear filters", s_count: "results", s_topic_help: "A topic is a tag you type inside a message, starting with # (for example #work or #travel). Every tag found in this chat appears here as a button. Tap one to show only the messages with that tag.", s_notopics: "No tags yet. Add one inside any message, like #work, and it will appear here.", s_note: "Covers the latest 200 messages loaded in the chat.", msg_actions: "Message actions", m_copy: "Copy", m_select: "Select", m_delete: "Delete", selected: "Selected:", only_own: "You can delete your own messages only.", del_n: "Delete the selected messages? Count: ", cancel: "Cancel", tab_display: "Display & Fonts", tab_nav: "Navigation", tab_priv: "Privacy & Blocking", tab_snd: "Sound & Notifications", blocked: "Blocked friends", no_blocked: "No blocked friends.", unblock: "Unblock", unblock_ask: "Unblock ", rs_blue: "Cool Blue X-Ray", rs_mono: "X-Ray Monochrome", rs_green: "Neon Green", rs_pink: "Neon Hot Pink", rs_violet: "Neon Violet", rs_warm: "Dual Warm Glow", rs_glasses: "Deep Blue & Neon Yellow", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Interactive letters", hv_next: "Next goal:", hv_note_count: "Only what you send is counted, up to 20 letters per message.", hv_letters: "Letter breakdown", hv_milestones: "Milestones", hv_perks: "Temporary perks", hv_perk_m: "Million perk", hv_until: "until", hv_folder: "Hive folder", hv_images: "Images", hv_texts: "Texts", hv_other: "Other files", hv_empty: "The folder is empty.", hv_delete: "Delete", hv_open: "Open", hv_save: "Save to Hive Store", hv_saved: "Saved to Hive Store", hl_stop: "Stop interactive letters", hl_stopped: "Interactive letters stopped. Turn them back on in Settings.", hv_live: "Letter interaction in chat", hv_live_note: "Turning it off stops coloring letters inside the chat only. The counter keeps running in the background and its results go to Hive Store.", hv_100: "You reached 100 interactive letters!", hv_gift: "You reached {n} interactive letters. Your gift is coming soon.", hv_mil: "You reached one million letters! A big feature is unlocked for 7 days (details later).", hv_test: "Temporary test (for testing only)" },
   fr: { bx_app: "Apparence et thèmes", bx_text: "Textes et polices", bx_snd: "Son et notifications", bx_size: "Taille et animation", bx_priv: "Confidentialité et noms",
     dark: "Mode sombre", bright: "Luminosité dans l'app", themes: "Thèmes", themes_note: "Ces options sont indépendantes des réglages du téléphone.",
     scale: "Redimensionner", fit360: "Adapter à 360dp", fontfine: "Réglage fin de la police", dflt: "Par défaut", anim: "Animation", a_full: "Complète", a_fast: "Rapide", a_off: "Désactivée",
     myname: "Mon nom", left: "Changements de nom restants : ", limit: "Limite atteinte : 3 changements seulement.", save: "Enregistrer", gen: "Générateur de noms", owner: "Propriétaire / Admin",
     mystatus: "Mon statut", st_auto: "Auto", st_busy: "Occupé", allow: "Autoriser mes amis à me surnommer", friends: "Surnoms des amis", nick: "Surnom", nick_ask: "Écrivez le surnom (vide pour effacer) :",
     nick_locked: "Cet ami n'a pas encore autorisé les surnoms.", p_on: "En ligne", p_busy: "Occupé", p_off: "Hors ligne",
-    w_msg: "Bienvenue sur IBeeFree. Nous vous conseillons de visiter la page About pour découvrir l'application.", w_open: "Ouvrir About", w_later: "Me le rappeler plus tard", w_ok: "Compris", w_thanks: "✓ Fait. Merci", reading: "Reading Mode", reading_note: "Fonctionne uniquement dans les discussions : les messages des deux côtés semblent écrits sur une radiographie. Il ne modifie pas les thèmes de l'application et n'en dépend pas.", smaller: "Plus petit", normal: "Normal", larger: "Plus grand", layoutw: "Largeur actuelle de l'interface :", sz_before: "Avant", sz_now: "Maintenant", sz_sample: "Texte d'essai pour vérifier la taille", wh_title: "Roue de texte", wh_on: "Roue hexagonale flottante", wh_reset: "Réinitialiser la position", wh_select: "Sélect.", wh_hive: "Hive Store", wh_copy: "Copier", wh_translate: "Traduire", wh_undo: "Annuler", wh_paste: "Coller", wh_marker: "Surligner", wh_cut: "Couper", wh_hint_tap: "Touchez un message ou sélectionnez du texte.", wh_cut_hint: "Couper fonctionne dans la zone de saisie. Le texte a été copié.", wh_paste_denied: "Le navigateur a bloqué le collage. Appui long dans la zone de saisie.", wh_marker_hint: "Le surlignage fonctionne sur le texte des messages.", wh_clear: "Effacer le surlignage", wh_left: "Gauche", wh_right: "Droite", wh_undo_l: "Lettre", wh_undo_s: "Cette étape", wh_undo_a: "Tout", wh_free: "Libre", wh_ruler: "Règle", wh_nothing: "Rien à annuler", hv_nomatch: "Ce message n'a pas de contenu pour cette destination.", hv_notepad: "Bloc-notes", hv_gallery: "Galerie", hv_video: "Vidéo", hv_files: "Fichiers", hv_videos: "Vidéos", btn_side: "Côté des boutons Envoyer et Fichiers", side_right: "Droite", side_left: "Gauche", chat_set: "Paramètres de la discussion", quick: "Contrôles rapides", flow: "Flux de la conversation", flow_down: "De haut en bas (plus ancien d'abord)", flow_up: "Plus récent en haut", browse: "Mode de navigation", m_vertical: "Défilement vertical", m_horizontal: "Défilement horizontal", m_side: "Pages latérales (selon la langue)", m_notepad: "Pages vers le haut (bloc-notes)", gest: "Gestes de balayage", gest_note: "Balayez depuis le bord de l'écran pour revenir. En défilement vertical : balayez une bulle pour copier son texte.", block_note: "Le blocage arrête les messages avec cet ami. Une confirmation sera demandée.", copied: "Copié", today: "Aujourd'hui", yesterday: "Hier", search: "Rechercher dans la discussion", s_ph: "Rechercher des messages...", s_date: "Date", s_from: "De (heure)", s_to: "À (heure)", s_topic: "Sujet (Topic)", s_type: "Type", t_all: "Tout", t_text: "Textes", t_img: "Images", t_file: "Fichiers", s_clear: "Effacer les filtres", s_count: "résultats", s_topic_help: "Un sujet est une étiquette que vous écrivez dans un message, commençant par # (par exemple #travail ou #voyage). Chaque étiquette trouvée dans cette discussion apparaît ici comme un bouton. Touchez-en un pour n'afficher que les messages portant cette étiquette.", s_notopics: "Aucune étiquette pour l'instant. Ajoutez-en une dans un message, par exemple #travail, et elle apparaîtra ici.", s_note: "Couvre les 200 derniers messages chargés.", msg_actions: "Actions du message", m_copy: "Copier", m_select: "Sélectionner", m_delete: "Supprimer", selected: "Sélection :", only_own: "Vous ne pouvez supprimer que vos messages.", del_n: "Supprimer les messages sélectionnés ? Nombre : ", cancel: "Annuler", tab_display: "Affichage et polices", tab_nav: "Navigation", tab_priv: "Confidentialité et blocage", tab_snd: "Son et notifications", blocked: "Amis bloqués", no_blocked: "Aucun ami bloqué.", unblock: "Débloquer", unblock_ask: "Débloquer ", rs_blue: "Rayons X bleu froid", rs_mono: "Rayons X monochrome", rs_green: "Vert néon", rs_pink: "Rose vif néon", rs_violet: "Violet néon", rs_warm: "Lueur chaude (or et rouge)", rs_glasses: "Bleu profond et jaune néon", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Lettres interactives", hv_next: "Prochain objectif :", hv_note_count: "Seul ce que vous envoyez est compté, jusqu'à 20 lettres par message.", hv_letters: "Détail des lettres", hv_milestones: "Étapes", hv_perks: "Avantages temporaires", hv_perk_m: "Avantage du million", hv_until: "jusqu'au", hv_folder: "Dossier Hive", hv_images: "Images", hv_texts: "Textes", hv_other: "Autres fichiers", hv_empty: "Le dossier est vide.", hv_delete: "Supprimer", hv_open: "Ouvrir", hv_save: "Enregistrer dans Hive Store", hv_saved: "Enregistré dans Hive Store", sec_title: "Numéro de sécurité", sec_note: "Comparez ces numéros avec votre ami par la voix ou en personne (pas via cette discussion). S'ils correspondent, personne n'espionne votre conversation.", sec_ok: "Vérifié ✓", sec_no: "Pas encore vérifié", sec_changed: "⚠ Le numéro a changé depuis la vérification : la clé de votre ami a peut-être changé ou été remplacée. Vérifiez avant de continuer.", sec_nokey: "Aucune clé de chiffrement pour cet ami ou pour votre compte sur cet appareil. Activez le chiffrement avec votre code de récupération et ajoutez à nouveau l'ami si besoin.", sec_mark: "Les numéros correspondent : vérifier", sec_unmark: "Retirer la vérification", hl_stop: "Arrêter les lettres interactives", hl_stopped: "Lettres interactives arrêtées. Réactivez-les dans les Réglages.", hv_live: "Interaction des lettres dans la discussion", hv_live_note: "La désactiver arrête seulement la coloration des lettres dans la discussion. Le compteur continue en arrière-plan et ses résultats vont dans Hive Store.", hv_100: "Vous avez atteint 100 lettres interactives !", hv_gift: "Vous avez atteint {n} lettres interactives. Votre cadeau arrive bientôt.", hv_mil: "Vous avez atteint un million de lettres ! Une grande fonction est débloquée pour 7 jours (détails plus tard).", hv_test: "Test temporaire (pour essai seulement)" }
+    w_msg: "Bienvenue sur IBeeFree. Nous vous conseillons de visiter la page About pour découvrir l'application.", w_open: "Ouvrir About", w_later: "Me le rappeler plus tard", w_ok: "Compris", w_thanks: "✓ Fait. Merci", reading: "Reading Mode", reading_note: "Fonctionne uniquement dans les discussions : les messages des deux côtés semblent écrits sur une radiographie. Il ne modifie pas les thèmes de l'application et n'en dépend pas.", smaller: "Plus petit", normal: "Normal", larger: "Plus grand", layoutw: "Largeur actuelle de l'interface :", sz_before: "Avant", sz_now: "Maintenant", sz_sample: "Texte d'essai pour vérifier la taille", wh_title: "Roue de texte", wh_on: "Roue hexagonale flottante", wh_reset: "Réinitialiser la position", wh_select: "Sélect.", wh_hive: "Hive Store", wh_copy: "Copier", wh_translate: "Traduire", wh_undo: "Annuler", wh_paste: "Coller", wh_marker: "Surligner", wh_cut: "Couper", wh_hint_tap: "Touchez un message ou sélectionnez du texte.", wh_cut_hint: "Couper fonctionne dans la zone de saisie. Le texte a été copié.", wh_paste_denied: "Le navigateur a bloqué le collage. Appui long dans la zone de saisie.", wh_marker_hint: "Le surlignage fonctionne sur le texte des messages.", wh_clear: "Effacer le surlignage", wh_left: "Gauche", wh_right: "Droite", wh_undo_l: "Lettre", wh_undo_s: "Cette étape", wh_undo_a: "Tout", wh_free: "Libre", wh_ruler: "Règle", wh_nothing: "Rien à annuler", hv_nomatch: "Ce message n'a pas de contenu pour cette destination.", hv_notepad: "Bloc-notes", hv_gallery: "Galerie", hv_video: "Vidéo", hv_files: "Fichiers", hv_videos: "Vidéos", btn_side: "Côté des boutons Envoyer et Fichiers", side_right: "Droite", side_left: "Gauche", chat_set: "Paramètres de la discussion", quick: "Contrôles rapides", flow: "Flux de la conversation", flow_down: "De haut en bas (plus ancien d'abord)", flow_up: "Plus récent en haut", browse: "Mode de navigation", m_vertical: "Défilement vertical", m_horizontal: "Défilement horizontal", m_side: "Pages latérales (selon la langue)", m_notepad: "Pages vers le haut (bloc-notes)", gest: "Gestes de balayage", gest_note: "Balayez depuis le bord de l'écran pour revenir. En défilement vertical : balayez une bulle pour copier son texte.", block_note: "Le blocage arrête les messages avec cet ami. Une confirmation sera demandée.", copied: "Copié", today: "Aujourd'hui", yesterday: "Hier", search: "Rechercher dans la discussion", s_ph: "Rechercher des messages...", s_date: "Date", s_from: "De (heure)", s_to: "À (heure)", s_topic: "Sujet (Topic)", s_type: "Type", t_all: "Tout", t_text: "Textes", t_img: "Images", t_file: "Fichiers", s_clear: "Effacer les filtres", s_count: "résultats", s_topic_help: "Un sujet est une étiquette que vous écrivez dans un message, commençant par # (par exemple #travail ou #voyage). Chaque étiquette trouvée dans cette discussion apparaît ici comme un bouton. Touchez-en un pour n'afficher que les messages portant cette étiquette.", s_notopics: "Aucune étiquette pour l'instant. Ajoutez-en une dans un message, par exemple #travail, et elle apparaîtra ici.", s_note: "Couvre les 200 derniers messages chargés.", msg_actions: "Actions du message", m_copy: "Copier", m_select: "Sélectionner", m_delete: "Supprimer", selected: "Sélection :", only_own: "Vous ne pouvez supprimer que vos messages.", del_n: "Supprimer les messages sélectionnés ? Nombre : ", cancel: "Annuler", tab_display: "Affichage et polices", tab_nav: "Navigation", tab_priv: "Confidentialité et blocage", tab_snd: "Son et notifications", blocked: "Amis bloqués", no_blocked: "Aucun ami bloqué.", unblock: "Débloquer", unblock_ask: "Débloquer ", rs_blue: "Rayons X bleu froid", rs_mono: "Rayons X monochrome", rs_green: "Vert néon", rs_pink: "Rose vif néon", rs_violet: "Violet néon", rs_warm: "Lueur chaude (or et rouge)", rs_glasses: "Bleu profond et jaune néon", tab_hive: "Hive Store", hv_title: "Hive Store", hv_total: "Lettres interactives", hv_next: "Prochain objectif :", hv_note_count: "Seul ce que vous envoyez est compté, jusqu'à 20 lettres par message.", hv_letters: "Détail des lettres", hv_milestones: "Étapes", hv_perks: "Avantages temporaires", hv_perk_m: "Avantage du million", hv_until: "jusqu'au", hv_folder: "Dossier Hive", hv_images: "Images", hv_texts: "Textes", hv_other: "Autres fichiers", hv_empty: "Le dossier est vide.", hv_delete: "Supprimer", hv_open: "Ouvrir", hv_save: "Enregistrer dans Hive Store", hv_saved: "Enregistré dans Hive Store", hl_stop: "Arrêter les lettres interactives", hl_stopped: "Lettres interactives arrêtées. Réactivez-les dans les Réglages.", hv_live: "Interaction des lettres dans la discussion", hv_live_note: "La désactiver arrête seulement la coloration des lettres dans la discussion. Le compteur continue en arrière-plan et ses résultats vont dans Hive Store.", hv_100: "Vous avez atteint 100 lettres interactives !", hv_gift: "Vous avez atteint {n} lettres interactives. Votre cadeau arrive bientôt.", hv_mil: "Vous avez atteint un million de lettres ! Une grande fonction est débloquée pour 7 jours (détails plus tard).", hv_test: "Test temporaire (pour essai seulement)" }
 };
 const s9 = (k) => (S9[LANG] || S9.en)[k];
 
@@ -1314,8 +1343,15 @@ applyUI();
 
 /* ----- عناصر مشتركة ----- */
 function mkSwitch(on, fn, label) {
-  const b = h("button", { type: "button", class: "hsw" + (on ? " on" : ""), role: "switch", "aria-checked": String(!!on), "aria-label": label }, h("i", {}));
-  b.addEventListener("click", fn); return b;
+  // FIX4: يقبل دالة تقرأ الحالة الحقيقية، فتتزامن الواجهة مع الحالة بعد كل نقرة (لا انفصال بينهما)
+  const get = typeof on === "function" ? on : null, v0 = get ? !!get() : !!on;
+  const b = h("button", { type: "button", class: "hsw" + (v0 ? " on" : ""), role: "switch", "aria-checked": String(v0), "aria-label": label }, h("i", {}));
+  b.addEventListener("click", (e) => {
+    if (b.disabled) return;
+    fn(e);
+    if (get && b.isConnected) { const v = !!get(); b.classList.toggle("on", v); b.setAttribute("aria-checked", String(v)); }
+  });
+  return b;
 }
 function mkBar(...kids) { return h("div", { class: "hexo" }, h("div", { class: "hexi" }, ...kids)); }
 function panel(id, build) {
@@ -1338,7 +1374,7 @@ function buildAppearance(render) {
     br.addEventListener("change", saveUI);
     return [
       h("h3", {}, s9("bx_app")),
-      mkBar(h("span", { class: "emb" }, "🌙"), h("span", { class: "grow" }, s9("dark")), mkSwitch(isDarkUI(), () => { setDark(!isDarkUI()); render(); }, s9("dark"))),
+      mkBar(h("span", { class: "emb" }, "🌙"), h("span", { class: "grow" }, s9("dark")), mkSwitch(() => isDarkUI(), () => { setDark(!isDarkUI()); render(); }, s9("dark"))),
       h("h4", { class: "h4" }, s9("bright")),
       rangeRow(br, bv),
       h("h4", { class: "h4" }, s9("themes")),
@@ -1348,7 +1384,7 @@ function buildAppearance(render) {
       })),
       h("p", { class: "ns-note" }, s9("themes_note")),
       h("h4", { class: "h4" }, s9("reading")),
-      mkBar(h("span", { class: "emb" }, "📖"), h("span", { class: "grow" }, s9("reading")), mkSwitch(!!UI.reading, () => { UI.reading = !UI.reading; saveUI(); applyUI(); render(); }, s9("reading"))),
+      mkBar(h("span", { class: "emb" }, "📖"), h("span", { class: "grow" }, s9("reading")), mkSwitch(() => !!UI.reading, () => { UI.reading = !UI.reading; saveUI(); applyUI(); render(); }, s9("reading"))),
       rstyleChips(),
       h("p", { class: "ns-note" }, s9("reading_note"))
     ];
@@ -1431,7 +1467,9 @@ const ownerBadge = () => (isOwner() ? h("span", { class: "obadge", title: s9("ow
 /* ----- الحضور: 3 نقاط نيون (أخضر متصل / أصفر مشغول / أحمر غير متصل) ----- */
 const PRES = {}, presSubs = {};
 let myStatusPref = "auto", allowRenameMe = false, presOn = false;
-try { myStatusPref = localStorage.getItem("ibf_mystatus") === "busy" ? "busy" : "auto"; allowRenameMe = localStorage.getItem("ibf_allowrn") === "1"; } catch (_) {}
+// FIX6: حالة الاتصال مخفية افتراضياً حتى تختار غير ذلك
+try { { const v = localStorage.getItem("ibf_mystatus"); myStatusPref = v === "busy" ? "busy" : v === "auto" ? "auto" : "hidden"; } allowRenameMe = localStorage.getItem("ibf_allowrn") === "1"; } catch (_) {}
+const presState = () => (myStatusPref === "busy" ? "busy" : myStatusPref === "auto" ? "online" : "offline");
 async function writePresence(state) {
   if (!me || !db) return;
   const ex = {};
@@ -1442,7 +1480,7 @@ async function writePresence(state) {
     if (!writePresence.w) { writePresence.w = 1; console.warn("presence", e); }
   }
 }
-const presTick = () => { if (me && !document.hidden) writePresence(myStatusPref === "busy" ? "busy" : "online"); };
+const presTick = () => { if (me && !document.hidden) writePresence(presState()); };
 function startPresence() {
   if (presOn || !me) return; presOn = true;
   presTick(); setInterval(presTick, 40000); setInterval(() => renderContacts(), 30000);
@@ -1495,14 +1533,14 @@ function buildPrivacy(render) {
       try { await changeMyName(v); render(); } catch (e) { console.error(e); msg.textContent = (e.code ? t(17) + explain(e) : e.message); save.disabled = false; }
     });
     const stChip = (id, k) => {
-      const b = h("button", { type: "button", class: "chip", "aria-pressed": String(myStatusPref === id) }, s9(k));
+      const b = h("button", { type: "button", class: "chip", "aria-pressed": String(myStatusPref === id) }, POLTX(k) || s9(k));
       b.addEventListener("click", () => { myStatusPref = id; try { localStorage.setItem("ibf_mystatus", id); } catch (_) {} presTick(); render(); }); return b;
     };
     const friendRow = (c) => {
       const ok = !!(PRES[c.id] && PRES[c.id].allowRename);
-      const b = h("button", { type: "button", class: "small" }, s9("nick"));
-      b.disabled = !ok;
+      const b = h("button", { type: "button", class: "small" + (ok ? "" : " off") }, s9("nick"));
       b.addEventListener("click", () => {
+        if (!(PRES[c.id] && PRES[c.id].allowRename)) { toast(POLTX("nickNeed")); return; }
         const v = prompt(s9("nick_ask"), NICK[c.id] || "");
         if (v === null) return;
         const nv = v.trim().slice(0, 30);
@@ -1511,7 +1549,7 @@ function buildPrivacy(render) {
       });
       return h("div", { style: "display:flex;flex-direction:column;gap:4px" },
         mkBar(presDots(c.id), h("span", { class: "grow" }, (ok && NICK[c.id]) ? NICK[c.id] + " (" + c.name + ")" : c.name), b),
-        ok ? null : h("p", { class: "ns-note" }, s9("nick_locked")));
+        ok ? null : h("p", { class: "ns-note" }, POLTX("nickNeed")));
     };
     return [
       h("h3", {}, s9("bx_priv")),
@@ -1520,10 +1558,10 @@ function buildPrivacy(render) {
       h("p", { class: "ns-note" }, s9("left") + left + " / 3"),
       nameIn, h("div", { class: "row" }, nameGenBtn(nameIn), save), msg,
       h("h4", { class: "h4" }, s9("mystatus")),
-      h("div", { class: "chips" }, stChip("auto", "st_auto"), stChip("busy", "st_busy")),
-      mkBar(h("span", { class: "grow" }, s9("allow")), mkSwitch(allowRenameMe, () => {
+      h("div", { class: "chips" }, stChip("hidden", "st_hidden"), stChip("auto", "st_auto"), stChip("busy", "st_busy")),
+      mkBar(h("span", { class: "grow" }, s9("allow")), mkSwitch(() => allowRenameMe, () => {
         allowRenameMe = !allowRenameMe; try { localStorage.setItem("ibf_allowrn", allowRenameMe ? "1" : "0"); } catch (_) {}
-        writePresence(myStatusPref === "busy" ? "busy" : "online"); render();
+        writePresence(presState()); render();
       }, s9("allow"))),
       ...polBlock(null, render),
       h("h4", { class: "h4" }, s9("friends")),
@@ -1643,7 +1681,7 @@ function buildNav(render) {
     h("h4", { class: "h4" }, s9("flow")),
     h("div", { class: "chips" }, arrowChip("down", s9("flow_down"), CV.flow === "down", () => apply(() => { CV.flow = "down"; })), arrowChip("up", s9("flow_up"), CV.flow === "up", () => apply(() => { CV.flow = "up"; }))),
     h("h4", { class: "h4" }, s9("wh_title")),
-    mkBar(h("span", { class: "grow" }, s9("wh_on")), mkSwitch(CV.wheel, () => { CV.wheel = !CV.wheel; saveCV(); if (wheelRemount) wheelRemount(); render(); }, s9("wh_on"))),
+    mkBar(h("span", { class: "grow" }, s9("wh_on")), mkSwitch(() => CV.wheel, () => { CV.wheel = !CV.wheel; saveCV(); if (wheelRemount) wheelRemount(); render(); }, s9("wh_on"))),
     h("h4", { class: "h4" }, s9("btn_side")),
     h("div", { class: "chips" }, chip(s9("side_right"), CV.btnSide === "right", () => apply(() => { CV.btnSide = "right"; })), chip(s9("side_left"), CV.btnSide === "left", () => apply(() => { CV.btnSide = "left"; })))
   ];
@@ -1677,10 +1715,10 @@ function showSettings() {
   const builders = {
     display: (render) => [...buildAppearance(render), ...buildSizeAnim(render), bar("Aa", s9("bx_text"), openSettings),
       h("h4", { class: "h4" }, s9("hv_live")),
-      mkBar(h("span", { class: "grow" }, s9("hv_live")), mkSwitch(HV.live, () => { HV.live = !HV.live; saveHV(); render(); }, s9("hv_live"))),
-      h("p", { class: "ns-note" }, s9("hv_live_note"))],
+      mkBar(h("span", { class: "grow" }, s9("hv_live")), mkSwitch(() => HV.live, () => { HV.live = !HV.live; saveHV(); render(); }, s9("hv_live"))),
+      h("p", { class: "ns-note" }, s9("hv_live_note")), resetViewBtn(render)],
     nav: (render) => buildNav(render),
-    priv: (render) => [...buildPrivacy(render), ...buildBlocked(render)],
+    priv: (render) => [...buildPrivacy(render), ...buildBlocked(render), permResetBtn(render)],
     snd: () => [h("h3", {}, s9("bx_snd")), bar("🔔", s9("bx_snd"), openNotifSettings)],
     hive: () => buildHive()
   };
@@ -1828,34 +1866,30 @@ function openChatSettings(c, redraw) {
       close(); backFromChat();
     });
     const tfBtn = h("button", { type: "button", class: "sbox" }, mkBar(h("span", { class: "emb" }, "Aa"), h("span", { class: "grow" }, s9("bx_text")), h("span", { class: "chev" }, LANG === "ar" ? "‹" : "›")));
-    tfBtn.addEventListener("click", openSettings);
-    const secSt = peerPk && myPk && typeof nacl !== "undefined" ? secStatus(c.id, safetyNumber(myPk, peerPk).join("")) : "none";
-    const secBtn = h("button", { type: "button", class: "sbox" }, mkBar(h("span", { class: "emb" }, "🔒"), h("span", { class: "grow" }, s9("sec_title") + (secSt === "ok" ? " ✓" : secSt === "changed" ? " ⚠" : "")), h("span", { class: "chev" }, LANG === "ar" ? "‹" : "›")));
-    secBtn.addEventListener("click", () => openSecurity(c));
-         // نفس نافذة النصوص والخطوط العامة (نفس TB و ibf_tb)
+    tfBtn.addEventListener("click", openSettings);      // نفس نافذة النصوص والخطوط العامة (نفس TB و ibf_tb)
     return [
       h("h3", {}, s9("chat_set") + " · " + (dispName(c) || t(32))),
       h("h4", { class: "h4" }, s9("quick")),
-      mkBar(h("span", { class: "emb" }, "🌙"), h("span", { class: "grow" }, s9("dark")), mkSwitch(isDarkUI(), () => { setDark(!isDarkUI()); render(); }, s9("dark"))),
+      mkBar(h("span", { class: "emb" }, "🌙"), h("span", { class: "grow" }, s9("dark")), mkSwitch(() => isDarkUI(), () => { setDark(!isDarkUI()); render(); }, s9("dark"))),
       rangeRow(br, bv),
       h("h4", { class: "h4" }, s9("reading")),
-      mkBar(h("span", { class: "emb" }, "📖"), h("span", { class: "grow" }, s9("reading")), mkSwitch(!!UI.reading, () => { UI.reading = !UI.reading; saveUI(); applyUI(); render(); }, s9("reading"))),
+      mkBar(h("span", { class: "emb" }, "📖"), h("span", { class: "grow" }, s9("reading")), mkSwitch(() => !!UI.reading, () => { UI.reading = !UI.reading; saveUI(); applyUI(); render(); }, s9("reading"))),
       rstyleChips(),
       h("h4", { class: "h4" }, s9("bx_text")),
       tfBtn,
-      h("h4", { class: "h4" }, s9("sec_title")),
-      secBtn,
       h("h4", { class: "h4" }, s9("flow")),
       h("div", { class: "chips" },
         arrowChip("down", s9("flow_down"), CV.flow === "down", () => apply(() => { CV.flow = "down"; })),
         arrowChip("up", s9("flow_up"), CV.flow === "up", () => apply(() => { CV.flow = "up"; }))),
       h("h4", { class: "h4" }, s9("wh_title")),
-      mkBar(h("span", { class: "grow" }, s9("wh_on")), mkSwitch(CV.wheel, () => { CV.wheel = !CV.wheel; saveCV(); if (wheelRemount) wheelRemount(); render(); }, s9("wh_on"))),
+      mkBar(h("span", { class: "grow" }, s9("wh_on")), mkSwitch(() => CV.wheel, () => { CV.wheel = !CV.wheel; saveCV(); if (wheelRemount) wheelRemount(); render(); }, s9("wh_on"))),
       h("div", { class: "chips" }, chip(s9("wh_reset"), false, () => { resetWheelPos(); if (wheelRemount) wheelRemount(); toast(s9("copied")); })),
       h("h4", { class: "h4" }, s9("hv_live")),
-      mkBar(h("span", { class: "grow" }, s9("hv_live")), mkSwitch(HV.live, () => { HV.live = !HV.live; saveHV(); redraw(); render(); }, s9("hv_live"))),
+      mkBar(h("span", { class: "grow" }, s9("hv_live")), mkSwitch(() => HV.live, () => { HV.live = !HV.live; saveHV(); redraw(); render(); }, s9("hv_live"))),
       h("p", { class: "ns-note" }, s9("hv_live_note")),
+      nickBtn(c, render),
       ...polBlock(c, render),
+      resetViewBtn(render),
       h("h4", { class: "h4" }, t(35)),
       h("p", { class: "ns-note" }, s9("block_note")),
       blk
@@ -2852,7 +2886,6 @@ function scrambleLoop(el, finalText) {
 }
 function hpuNode() {
   const el = h("span", { class: "hpu", "aria-label": "byHPU" }, "©byHPU™");
-  requestAnimationFrame(() => scrambleLoop(el, "©byHPU™"));
   return el;
 }
 
@@ -2982,39 +3015,6 @@ async function e2eeAsk() {
 function pkOf(c) {
   const x = (typeof contacts !== "undefined" && contacts.find((z) => z.id === c.id)) || c;
   return x.pk || null;
-}
-/* ---- رقم الأمان: 30 رقماً من هاش المفتاحين العامين مرتبَين (واحد عند الطرفين). يقارنه الصديقان خارج التطبيق ---- */
-function safetyNumber(pkA64, pkB64) {
-  const a = e2un64(pkA64), b = e2un64(pkB64), lab = new TextEncoder().encode("ibeefree-safety-v1");
-  const [x, y] = pkA64 < pkB64 ? [a, b] : [b, a];
-  const buf = new Uint8Array(lab.length + x.length + y.length); buf.set(lab); buf.set(x, lab.length); buf.set(y, lab.length + x.length);
-  const hsh = nacl.hash(buf), g = [];       // SHA-512
-  for (let i = 0; i < 6; i++) { const v = ((hsh[i * 4] << 24) | (hsh[i * 4 + 1] << 16) | (hsh[i * 4 + 2] << 8) | hsh[i * 4 + 3]) >>> 0; g.push(String(v % 100000).padStart(5, "0")); }
-  return g;
-}
-const secLoad = () => { try { return JSON.parse(localStorage.getItem("ibf_sec") || "{}") || {}; } catch (_) { return {}; } };
-const secStatus = (uid, fp) => { const v = secLoad()[uid]; return !v ? "no" : v === fp ? "ok" : "changed"; };
-function openSecurity(c) {
-  if (document.getElementById("secsheet")) return;
-  const bg = h("div", { class: "sheetbg", id: "secsheet" }), close = () => bg.remove();
-  const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
-  const draw = () => {
-    const peer = pkOf(c), mine = E2.pk ? e2b64(E2.pk) : null;
-    const kids = [hback(close), h("h3", {}, s9("sec_title") + " · " + (dispName(c) || ""))];
-    if (!peer || !mine || typeof nacl === "undefined") kids.push(h("p", {}, s9("sec_nokey")));
-    else {
-      const g = safetyNumber(mine, peer), fp = g.join(""), st = secStatus(c.id, fp);
-      const box = h("div", { dir: "ltr", style: "font:700 26px/1.6 ui-monospace,monospace;letter-spacing:2px;text-align:center;padding:16px 30px;background:rgba(127,127,127,.15);clip-path:var(--hx);margin:10px 0" }, h("div", {}, g.slice(0, 3).join(" ")), h("div", {}, g.slice(3).join(" ")));
-      const stTxt = h("p", { style: "font-weight:800;color:" + (st === "ok" ? "#1a9a50" : st === "changed" ? "#c0392b" : "var(--muted)") }, st === "ok" ? s9("sec_ok") : st === "changed" ? s9("sec_changed") : s9("sec_no"));
-      const btn = h("button", { type: "button", class: "primary" }, st === "ok" ? s9("sec_unmark") : s9("sec_mark"));
-      btn.addEventListener("click", () => { const m = secLoad(); if (st === "ok") delete m[c.id]; else m[c.id] = fp; try { localStorage.setItem("ibf_sec", JSON.stringify(m)); } catch (_) {} draw(); });
-      kids.push(box, stTxt, h("p", { style: "color:var(--muted)" }, s9("sec_note")), btn);
-    }
-    sheet.replaceChildren(...kids);
-  };
-  draw();
-  bg.append(sheet); bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
-  document.body.append(bg);
 }
 function e2eeEnc(text, theirPk) {
   const n = nacl.randomBytes(24), box = nacl.box(new TextEncoder().encode(text), n, e2un64(theirPk), E2.sk);
@@ -3182,6 +3182,7 @@ async function pushAvatar(i) {
 }
 async function setMyAvatar(i) {
   me.av = i;
+  try { localStorage.setItem("ibf_av:" + me.uid, String(i)); localStorage.setItem("ibf_me", JSON.stringify(me)); } catch (_) {}
   updateDoc(doc(db, "users", me.uid), { av: i }).catch((e) => { console.warn("av users", e); alert(AVT("fail")); });
   pushAvatar(i);
 }
@@ -3232,7 +3233,7 @@ function applyTick(el) {
 }
 function refreshTicks() { document.querySelectorAll(".tick[data-cid]").forEach(applyTick); const x = window.__chatCtx; if (x) placeSeenAvatars(x.box, x.list, x.c); }
 function bumpMap(map, chatId, ts) { if (!(ts > (map[chatId] || 0))) return false; map[chatId] = ts; return true; }
-function presFlush() { clearTimeout(presFlushT); presFlushT = setTimeout(() => writePresence(myStatusPref === "busy" ? "busy" : "online"), 700); }
+function presFlush() { clearTimeout(presFlushT); presFlushT = setTimeout(() => writePresence(presState()), 700); }
 function markRcv(chatId, ts) { if (polOf(chatId).hs) return; if (bumpMap(MYRCV, chatId, ts)) presFlush(); }
 function markSeen(chatId, ts) { if (polOf(chatId).hs) return; if (bumpMap(MYSEEN, chatId, ts)) { bumpMap(MYRCV, chatId, ts); presFlush(); } }
 function markSeenItems(c, list) {
@@ -3251,23 +3252,28 @@ function peerPair(c) {
 }
 function placeSeenAvatars(box, list, c) {
   if (!box || !box.isConnected) return;
-  box.querySelectorAll(".seenav").forEach((n) => n.remove());
-  if (polOf(c.chatId).pk) return;
-  const p = PRES[c.id] || {};
-  const seenTs = ((p.seen || {})[c.chatId]) || 0;
-  let lastSeenMine = null, lastTheirs = null;
+  box.querySelectorAll(".avwrap").forEach((n) => n.remove());
+  const p = PRES[c.id] || {}, seenTs = ((p.seen || {})[c.chatId]) || 0;
+  const hide = polOf(c.chatId).pk || (peerOf(c).lk || {}).hs;   // القراءة مخفية من جهتي أو من جهته
+  let lastMine = null, lastTheirs = null;
   for (const m of list) {
     if (m.failed || m.deleted || !m.id) continue;
-    if (m.from === me.uid) { if (m.ts && m.ts.toMillis && seenTs >= m.ts.toMillis()) lastSeenMine = m; }
-    else lastTheirs = m;
+    if (m.from === me.uid) lastMine = m; else lastTheirs = m;
   }
-  const put = (m, who) => {
+  const put = (m, who, label) => {
     const foot = box.querySelector('.bubble[data-id="' + m.id + '"] .foot');
     if (!foot) return;
-    const a = avatarEl(who); a.classList.add("seenav"); foot.prepend(a);
+    const a = avatarEl(who); a.classList.add("seenav");
+    const w = h("span", { class: "avwrap" }, a);
+    if (label) w.append(h("small", { class: "avlab" }, label));
+    foot.prepend(w);
   };
-  if (lastSeenMine) put(lastSeenMine, c);
-  if (lastTheirs) put(lastTheirs, { av: me.av, name: me.name });
+  // أفاتاري تحت آخر رسالة أرسلتها مع حالة القراءة، وأفاتار الطرف الآخر تحت آخر رسالة منه
+  if (lastMine) {
+    const ms = lastMine.ts && lastMine.ts.toMillis ? lastMine.ts.toMillis() : 0;
+    put(lastMine, { av: me.av, name: me.name }, hide ? "" : !ms ? POLTX("pending") : seenTs >= ms ? POLTX("read") : POLTX("unread"));
+  }
+  if (lastTheirs) put(lastTheirs, c, "");
 }
 
 /* ============================================================
@@ -4028,7 +4034,7 @@ function navUp() {
     const b = document.createElement("button");
     b.type = "button"; b.className = "nb" + (cls ? " " + cls : ""); b.dataset.i = idx;
     b.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true">' + NAV_ICONS[key] + "</svg></span>";
-    b.addEventListener("click", fn);
+    b.disabled = true; b.tabIndex = -1; b.setAttribute("aria-disabled", "true");   // FIX5: معطّل، مكان محجوز فقط
     return b;
   };
   nav.append(mk("back", 0, navBack), mk("home", 1, navHome, "nbc"), mk("top", 2, navUp));
@@ -4065,12 +4071,22 @@ const POLT = {
     spread: "Appliquer à toutes", spreadAsk: "Appliquer ces réglages à toutes les discussions ?", spreadDone: "Appliqué à toutes", nosave: "L'enregistrement est verrouillé ici", fail: "Le serveur a refusé le réglage; il a été annulé", typing: "écrit…",
     peer: "L'autre personne verrouille certaines fonctions pour que vous vous compreniez : ", n_sv: "l'enregistrement", n_ht: "l'affichage de sa saisie", n_hs: "ses marques de lecture" }
 };
+Object.assign(POLT.ar, { reset: "استرجاع الافتراضي (الأكثر أماناً)", resetView: "إعادة إعدادات العرض إلى الافتراضي", resetPerm: "إعادة الخصوصية والصلاحيات إلى الافتراضي", resetAsk: "استرجاع الإعدادات الافتراضية؟", resetDone: "تم الاسترجاع" });
+Object.assign(POLT.en, { reset: "Reset to default (most secure)", resetView: "Reset display settings to default", resetPerm: "Reset privacy and permissions to default", resetAsk: "Restore default settings?", resetDone: "Restored" });
+Object.assign(POLT.fr, { reset: "Valeurs par défaut (plus sûres)", resetView: "Réinitialiser l'affichage", resetPerm: "Réinitialiser confidentialité et permissions", resetAsk: "Restaurer les valeurs par défaut ?", resetDone: "Restauré" });
+Object.assign(POLT.ar, { st_hidden: "مخفي", read: "قرأ", unread: "لم يقرأ بعد", pending: "بانتظار الاتصال", nickNeed: "صديقك لم يفعّل هذه الميزة بعد. اطلب منه تفعيلها بشكل متبادل." });
+Object.assign(POLT.en, { st_hidden: "Hidden", read: "Seen", unread: "Not seen yet", pending: "Waiting for network", nickNeed: "Your friend hasn't enabled this yet. Ask them to enable it too." });
+Object.assign(POLT.fr, { st_hidden: "Invisible", read: "Lu", unread: "Pas encore lu", pending: "En attente du réseau", nickNeed: "Votre ami ne l'a pas encore activé. Demandez-lui de l'activer aussi." });
 const POLTX = (k) => (POLT[LANG] || POLT.en)[k];
 let POL = { g: { ...POL_DEF }, c: {}, p: {} }, polBlocked = false, typBlocked = false, lastTyp = 0;
 const POL_DISMISS = {};
+// قيمة غير مفهومة أو معبث بها = الوضع الآمن الافتراضي، لا الفتح
+const polVal = (v, d) => (v === 0 || v === "0" || v === false ? 0 : v === 1 || v === "1" || v === true ? 1 : d);
+const polNorm = (o) => Object.fromEntries(POL_KEYS.filter((k) => o && typeof o === "object" && k in o).map((k) => [k, polVal(o[k], POL_DEF[k])]));
+const polInflight = {};
 try {
   const j = JSON.parse(localStorage.getItem("ibf_pol") || "null");
-  if (j && j.g) POL = { g: { ...POL_DEF, ...j.g }, c: j.c || {}, p: j.p || {} };
+  if (j && j.g) POL = { g: { ...POL_DEF, ...polNorm(j.g) }, c: Object.fromEntries(Object.entries(j.c && typeof j.c === "object" ? j.c : {}).map(([id, o]) => [id, polNorm(o)])), p: j.p && typeof j.p === "object" ? j.p : {} };
   else if (localStorage.getItem("ibf_seen_off") === "0") POL.g.hs = 0;   // من اختار سابقاً إظهار علامة القراءة يبقى اختياره
 } catch (_) {}
 let POL_GOOD = JSON.stringify(POL);
@@ -4086,11 +4102,11 @@ function syncLocks() {
   for (const c of contacts) {
     if (c.status !== "accepted" || !c.chatId) continue;
     const e = polOf(c.chatId), bits = [e.sv, e.ht, e.hs].map((v) => (v ? 1 : 0)).join("");
-    if (POL.p[c.id] === bits) continue;
-    POL.p[c.id] = bits; savePol();
+    if (POL.p[c.id] === bits || polInflight[c.id] === bits) continue;
+    polInflight[c.id] = bits;   // نعتمد "تم الدفع" فقط بعد قبول الخادم، فلا يضيع الدفع لو أُغلق التطبيق قبل المزامنة
     updateDoc(doc(db, "users", c.id, "contacts", me.uid), { lk: { sv: !!e.sv, ht: !!e.ht, hs: !!e.hs } })
-      .then(() => { POL_GOOD = JSON.stringify(POL); })
-      .catch((err) => { console.warn("lk", err); polBlocked = true; polRevert(); });
+      .then(() => { POL.p[c.id] = bits; delete polInflight[c.id]; savePol(); POL_GOOD = JSON.stringify(POL); })
+      .catch((err) => { console.warn("lk", err); delete polInflight[c.id]; polBlocked = true; polRevert(); });
   }
 }
 // إرسال حالة "يكتب" (مرة كل 3 ثوانٍ، وليس بلا شبكة، ولا عند إخفائها)
@@ -4099,7 +4115,7 @@ document.addEventListener("input", (e) => {
   const pc = contacts.find((x) => x.id === curChat);
   if (!pc || !pc.chatId || polOf(pc.chatId).ht || navigator.onLine === false || Date.now() - lastTyp < 3000) return;
   lastTyp = Date.now();
-  setDoc(doc(db, "presence", me.uid), { typ: { [pc.chatId]: serverTimestamp() } }, { merge: true }).catch((err) => { typBlocked = true; console.warn("typ", err); });
+  setDoc(doc(db, "presence", me.uid), { typ: { [pc.chatId]: serverTimestamp() }, pts: serverTimestamp() }, { merge: true }).catch((err) => { typBlocked = true; console.warn("typ", err); });
 }, true);
 // ردع الحفظ بالضغط المطوّل أو السحب عند قفل الحفظ
 ["contextmenu", "dragstart"].forEach((ev) => document.addEventListener(ev, (e) => { if (saveLocked() && e.target && e.target.closest && e.target.closest("img, video")) e.preventDefault(); }, true));
@@ -4124,6 +4140,41 @@ function polTick() {
   if (tn) { if (on) tn.textContent = POLTX("typing"); else tn.remove(); }
 }
 setInterval(polTick, 1500);
+const TB_DEF = { fs: 0, ff: "sys", cs: "", th: "own", tt: 5, tg: 5, ft: 5, fb: 5 };
+const UI_DEF = { theme: "night", lastDark: "night", bright: 100, scale: 100, anim: "full", reading: false, rstyle: "blue" };
+const CV_DEF = { flow: "down", mode: "vertical", gestures: false, btnSide: "right", wheel: true };
+// يعيد كل ما يمكن تغييره أو تحريكه في العرض إلى الافتراضي (الثيم، السطوع، النص، التصفح، العجلة وموضعها)
+function resetViewDefaults() {
+  Object.assign(UI, UI_DEF); saveUI(); applyUI();
+  Object.assign(TB, TB_DEF); try { localStorage.setItem("ibf_tb", JSON.stringify(TB)); } catch (_) {} applyTB();
+  Object.assign(CV, CV_DEF); saveCV();
+  HV.live = true; saveHV();
+  resetWheelPos(); if (wheelRemount) wheelRemount();
+}
+// يعيد الخصوصية والصلاحيات الممنوحة للآخرين إلى الوضع المغلق
+function resetPermDefaults() {
+  allowRenameMe = false; myStatusPref = "hidden";
+  try { localStorage.setItem("ibf_allowrn", "0"); localStorage.setItem("ibf_mystatus", "hidden"); } catch (_) {}
+  POL.g = { ...POL_DEF }; POL.c = {}; savePol(); syncLocks();
+  writePresence("online");
+}
+const resetBtn = (key, fn, render) => {
+  const b = h("button", { type: "button", class: "small" }, POLTX(key));
+  b.addEventListener("click", () => { if (!confirm(POLTX("resetAsk"))) return; fn(); toast(POLTX("resetDone")); render(); });
+  return b;
+};
+const resetViewBtn = (render) => resetBtn("resetView", resetViewDefaults, render);
+const permResetBtn = (render) => resetBtn("resetPerm", resetPermDefaults, render);
+function nickBtn(c, render) {
+  const b = h("button", { type: "button", class: "small" + ((PRES[c.id] && PRES[c.id].allowRename) ? "" : " off") }, s9("nick"));
+  b.addEventListener("click", () => {
+    if (!(PRES[c.id] && PRES[c.id].allowRename)) { toast(POLTX("nickNeed")); return; }
+    const v = prompt(s9("nick_ask"), NICK[c.id] || ""); if (v === null) return;
+    const nv = v.trim().slice(0, 30); if (nv) NICK[c.id] = nv; else delete NICK[c.id];
+    saveNick(); renderContacts(); render();
+  });
+  return mkBar(h("span", { class: "grow" }, s9("nick")), b);
+}
 // واجهة الإعدادات: c فارغ = الافتراضي العام، وإلا فهذه المحادثة وحدها
 function polBlock(c, render) {
   const chatId = c && c.chatId, cur = () => (c ? polOf(chatId) : POL.g);
@@ -4131,14 +4182,21 @@ function polBlock(c, render) {
     if (c) POL.c[chatId] = { ...(POL.c[chatId] || {}), ...obj }; else POL.g = { ...POL.g, ...obj };
     savePol(); syncLocks(); render();
   };
-  const allOn = POL_KEYS.every((k) => cur()[k]);
+  const allOn = () => POL_KEYS.every((k) => cur()[k]);
   const out = [
     h("h4", { class: "h4" }, POLTX("title")),
-    mkBar(h("span", { class: "grow" }, POLTX("all")), mkSwitch(allOn, () => { const v = allOn ? 0 : 1; setKeys(Object.fromEntries(POL_KEYS.map((k) => [k, v]))); }, POLTX("all"))),
-    ...POL_KEYS.map((k) => mkBar(h("span", { class: "grow" }, POLTX(k)), mkSwitch(!!cur()[k], () => setKeys({ [k]: cur()[k] ? 0 : 1 }), POLTX(k)))),
+    mkBar(h("span", { class: "grow" }, POLTX("all")), mkSwitch(allOn, () => { const v = allOn() ? 0 : 1; setKeys(Object.fromEntries(POL_KEYS.map((k) => [k, v]))); }, POLTX("all"))),
+    ...POL_KEYS.map((k) => mkBar(h("span", { class: "grow" }, POLTX(k)), mkSwitch(() => !!cur()[k], () => setKeys({ [k]: cur()[k] ? 0 : 1 }), POLTX(k)))),
     h("p", { class: "ns-note" }, POLTX("shot") + " " + POLTX("note_sv")),
     h("p", { class: "ns-note" }, POLTX(c ? "chatNote" : "gNote"))
   ];
+  const rb = h("button", { type: "button", class: "small" }, POLTX("reset"));
+  rb.addEventListener("click", () => {
+    if (!confirm(POLTX("resetAsk"))) return;
+    if (c) delete POL.c[chatId]; else { POL.g = { ...POL_DEF }; POL.c = {}; }
+    savePol(); syncLocks(); toast(POLTX("resetDone")); render();
+  });
+  out.push(rb);
   if (c) {
     const b = h("button", { type: "button", class: "small" }, POLTX("spread"));
     b.addEventListener("click", () => { if (!confirm(POLTX("spreadAsk"))) return; POL.g = { ...polOf(chatId) }; POL.c = {}; savePol(); syncLocks(); toast(POLTX("spreadDone")); render(); });
@@ -4188,6 +4246,12 @@ function start() {
       if (snap.exists()) {
         const d = snap.data();
         me = { uid: user.uid, name: d.name, code: d.code, nameChanges: +d.nameChanges || 0 };
+        // FIX5: الأفاتار لم يكن يُقرأ عند الدخول فيضيع بعد إعادة التحميل. نقرؤه من الخادم، والاختيار المحلي الأحدث يتقدّم ويُزامَن
+        const okAv = (v) => Number.isInteger(v) && v >= 0 && v < AV_LIST.length;
+        let la = null; try { const v = localStorage.getItem("ibf_av:" + user.uid); if (v !== null && v !== "") la = +v; } catch (_) {}
+        const sv = okAv(d.av) ? d.av : undefined;
+        me.av = okAv(la) ? la : sv;
+        if (me.av !== undefined && me.av !== sv) setMyAvatar(me.av);
         try { localStorage.setItem("ibf_me", JSON.stringify(me)); } catch (_) {}
         showList();
         e2eePublish();
