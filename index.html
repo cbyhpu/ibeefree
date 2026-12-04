@@ -746,17 +746,20 @@
   .hbadge.mini { min-width: 36px; }
   .hexbtn { position: relative; isolation: isolate; color: #EBC862; }
   .hexbtn::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #0B1830; clip-path: polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%); }
-  /* ===== FIX7: مقبض متحرك داخل مسار سداسي: مستطيل في الوسط، مدبب قرب الأطراف ===== */
+  /* ===== FIX7 (معطّل مؤقتاً لاستعادته مع APK): مقبض متحرك الشكل =====
   .hsw i { clip-path: polygon(7px 0,100% 0,100% 50%,100% 100%,7px 100%,0 50%); }
   .hsw.on i { clip-path: polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%,0 50%); }
   .hsw:not(.on) i { animation: knobL .18s; }
   .hsw.on i { animation: knobR .18s; }
   @keyframes knobL { 0% { clip-path: polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%,0 50%); } 50% { clip-path: polygon(0 0,100% 0,100% 50%,100% 100%,0 100%,0 50%); } 100% { clip-path: polygon(7px 0,100% 0,100% 50%,100% 100%,7px 100%,0 50%); } }
   @keyframes knobR { 0% { clip-path: polygon(7px 0,100% 0,100% 50%,100% 100%,7px 100%,0 50%); } 50% { clip-path: polygon(0 0,100% 0,100% 50%,100% 100%,0 100%,0 50%); } 100% { clip-path: polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%,0 50%); } }
-  @media (prefers-reduced-motion: reduce) { .hsw i { animation: none; } }
   input[type="range"] { --el: 0; --er: 0; }
   input[type="range"]::-webkit-slider-thumb { clip-path: polygon(calc(11px * var(--el)) 0,calc(100% - 11px * var(--er)) 0,100% 50%,calc(100% - 11px * var(--er)) 100%,calc(11px * var(--el)) 100%,0 50%); }
   input[type="range"]::-moz-range-thumb { clip-path: polygon(calc(11px * var(--el)) 0,calc(100% - 11px * var(--er)) 0,100% 50%,calc(100% - 11px * var(--er)) 100%,calc(11px * var(--el)) 100%,0 50%); }
+  ===== */
+  /* مقبض ثابت نظيف */
+  .hsw i, .hsw.on i { clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); animation: none; }
+  input[type="range"]::-webkit-slider-thumb, input[type="range"]::-moz-range-thumb { clip-path: var(--hx6); }
 </style>
 </head>
 <body>
@@ -1454,7 +1457,7 @@ function buildSizeAnim(render) {
     b.addEventListener("click", fn); return b;
   };
   /* Resize: أداة واحدة (شريط + − و+ + Default) مع معاينة سداسية تكبر وتصغر والفرق مكتوب داخلها بلون واضح */
-  const setScale = (v) => { let n = clamp(Math.round(v), 70, 130); if (Math.abs(n - 100) <= 2) n = 100; UI.scale = n; saveUI(); applyUI(); render(); };
+  const setScale = (v, step) => { let n = clamp(Math.round(v), 70, 130); if (!step && Math.abs(n - 100) <= 2) n = 100; UI.scale = n; rs.value = String(n); showScale(n); setRangeP(rs); saveUI(); applyUI(); render(); };
   const rs = h("input", { type: "range", min: "70", max: "130", step: "1", value: String(UI.scale), "aria-label": s9("scale") });
   const rv = valBadge(UI.scale + "%");
   const dtxt = h("span", { class: "szd" }), hex = h("div", { class: "szhex" }, dtxt);
@@ -1467,7 +1470,7 @@ function buildSizeAnim(render) {
     h("h3", {}, s9("bx_size")),
     h("h4", { class: "h4" }, s9("scale")),
     rangeRow(rs, rv),
-    h("div", { class: "chips" }, chip("−", () => setScale(UI.scale - 1), false, "stp"), chip("+", () => setScale(UI.scale + 1), false, "stp"), chip(s9("dflt"), () => setScale(100), UI.scale === 100)),
+    h("div", { class: "chips" }, chip("−", () => setScale(UI.scale - 1, true), false, "stp"), chip("+", () => setScale(UI.scale + 1, true), false, "stp"), chip(s9("dflt"), () => setScale(100), UI.scale === 100)),
     h("div", { class: "szprev" }, h("div", { class: "szghost" }), hex),
     h("p", { class: "ns-note" }, s9("layoutw") + " " + layoutW + " dp"),
     h("h4", { class: "h4" }, s9("anim")),
@@ -1627,7 +1630,7 @@ function buildPrivacy(render) {
 function openPrivacy() { panel("pvsheet", buildPrivacy); }
 
 /* ----- لون الجزء المملوء من أشرطة السحب ----- */
-const setRangeP = (r) => { const mn = +r.min || 0, mx = +r.max || 100; const p = (+r.value - mn) / (mx - mn) * 100; r.style.setProperty("--p", p + "%"); r.style.setProperty("--el", Math.max(0, 1 - p / 25).toFixed(3)); r.style.setProperty("--er", Math.max(0, 1 - (100 - p) / 25).toFixed(3)); };
+const setRangeP = (r) => { const mn = +r.min || 0, mx = +r.max || 100; const p = (+r.value - mn) / (mx - mn) * 100; r.style.setProperty("--p", p + "%"); /* FIX7 معطّل مؤقتاً: r.style.setProperty("--el", Math.max(0, 1 - p / 25).toFixed(3)); r.style.setProperty("--er", Math.max(0, 1 - (100 - p) / 25).toFixed(3)); */ };
 document.addEventListener("input", (e) => { if (e.target && e.target.type === "range") setRangeP(e.target); });
 new MutationObserver(() => document.querySelectorAll('input[type="range"]').forEach(setRangeP)).observe(document.body, { childList: true, subtree: true });
 
@@ -2615,7 +2618,7 @@ function mountTextWheel(env) {
   };
   root.addEventListener("pointerup", (e) => upPtr(e, false)); root.addEventListener("pointercancel", (e) => upPtr(e, true));
   root.addEventListener("mousedown", (e) => e.preventDefault());   // لا تُفقد التحديد ولا التركيز عند لمس العجلة
-  const recall = () => { if (W.hidden) { W.hidden = false; render(); } };   // استدعاء من أي مكان في المحادثة
+  const recall = (e) => { const tg = e && e.target && e.target.closest ? e.target.closest(".mt, .bubble img, .bubble video, .bubble .small, .bubble a") : null; if (tg && env.box.contains(tg) && W.hidden) { W.hidden = false; render(); } };   // تستدعى فقط من نص/صورة/فيديو/ملف
   env.box.addEventListener("click", recall, true); env.box.addEventListener("contextmenu", recall, true);
 
   /* --- مؤشرا تحديد النص (يمين / يسار) --- */
