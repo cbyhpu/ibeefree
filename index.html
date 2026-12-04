@@ -734,6 +734,18 @@
   .chip.rsc { position: relative; isolation: isolate; background: var(--c1) !important; box-shadow: none !important; --fillc: linear-gradient(135deg, color-mix(in srgb, var(--c2) 85%, #000) 0 62%, color-mix(in srgb, var(--c1) 45%, var(--c2)) 100%); }
   .chip.rsc::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--fillc); clip-path: polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%); pointer-events: none; }
   .chip.rsc[aria-pressed="true"] { background: #fff !important; --fillc: linear-gradient(135deg, var(--c2) 0 40%, var(--c1) 100%); }
+  /* ===== FIX6: كل السداسيات بنفس مسار المفاتيح (حلقة 2px + حشوة) ===== */
+  .hext { --hxt: polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%); aspect-ratio: auto; min-height: 96px; background: #6C7589; clip-path: var(--hxt); }
+  .hext.on { background: linear-gradient(#EBC862,#D4A22F); }
+  .hext .hin { padding: 8px 16px; clip-path: var(--hxt); }
+  .szhex { isolation: isolate; clip-path: var(--hx); }
+  .szhex::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #0B1830; clip-path: var(--hx); }
+  .szhex .szd { color: #EBC862; }
+  .hbadge { position: relative; isolation: isolate; min-width: 44px; padding: 0 12px; color: #EBC862; clip-path: var(--hx); }
+  .hbadge::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #0B1830; clip-path: var(--hx); }
+  .hbadge.mini { min-width: 36px; }
+  .hexbtn { position: relative; isolation: isolate; color: #EBC862; }
+  .hexbtn::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: #0B1830; clip-path: polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%); }
 </style>
 </head>
 <body>
