@@ -701,6 +701,12 @@
   #ibfnav .nb svg, #ibfnav .nb.nbc svg { width: 14px; height: 14px; }
   #ibfnav .nb:active > span { background: var(--card); color: var(--title, #EBC862); }
   @media (max-height: 420px) { #ibfnav { padding-top: 1px; padding-bottom: calc(1px + env(safe-area-inset-bottom, 0px)); } #ibfnav .nb, #ibfnav .nb.nbc { width: 26px; height: 22px; } }
+  /* FIX6: الشريط والترويسة وطبقات النوافذ */
+  .sheetbg { z-index: 40; } .overlay { z-index: 45; }
+  .screen > header > h2 { flex: 1 1 0; min-width: 0; }
+  #ibfnav .nb svg { display: none; }
+  html[data-nav] .wxz { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+  html[data-nav] #taptip { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
 </style>
 </head>
 <body>
@@ -1355,13 +1361,13 @@ function mkSwitch(on, fn, label) {
 }
 function mkBar(...kids) { return h("div", { class: "hexo" }, h("div", { class: "hexi" }, ...kids)); }
 function panel(id, build) {
-  if (document.getElementById(id)) return;
+  const stale = document.getElementById(id); if (stale) stale.remove();   // FIX6: نافذة قديمة عالقة كانت تمنع فتح الجديدة بصمت
   const bg = h("div", { class: "sheetbg", id });
   const sheet = h("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
   const close = () => bg.remove();
   const render = () => sheet.replaceChildren(hback(close), ...build(render, close).filter(Boolean));
   bg.addEventListener("click", (ev) => { if (ev.target === bg) close(); });
-  bg.append(sheet); render(); document.body.append(bg);
+  try { bg.append(sheet); render(); document.body.append(bg); } catch (e) { console.error(e); toast("Error: " + ((e && e.message) || e)); }
 }
 const rangeRow = (input, val) => mkBar(h("div", { style: "flex:1;min-width:0" }, input), val);
 const valBadge = (txt) => h("span", { class: "hbadge", style: "margin:0;min-width:56px" }, txt);
