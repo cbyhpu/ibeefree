@@ -707,6 +707,27 @@
   #ibfnav .nb svg { display: none; }
   html[data-nav] .wxz { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
   html[data-nav] #taptip { bottom: calc(46px + env(safe-area-inset-bottom, 0px)); }
+  /* FIX7: المقبض كان يغطي رأس المسار السداسي عند التفعيل. صار المسار ظاهراً كاملاً والمقبض فاتح مع ✓ داكنة */
+  .hsw.on i, html[dir="rtl"] .hsw.on i { transform: translateX(19px); background: #F4F8FF; }
+  .hsw.on i::after { color: #0B1830; }
+  html[data-theme="xray"] .hsw.on i::after { color: #0B1830; }
+  .hsw:not(.on) i { background: #AEB8CC; }
+  /* FIX8: نفس مسار المفاتيح السداسي (حلقة 2px + حشوة داخلية سداسية) لبقية العناصر السداسية */
+  :is(.chip:not(.rsc), button.small, .seg button, button.primary, button.danger, .contact, .codebox) { position: relative; isolation: isolate; background: var(--ringc, #6C7589) !important; --fillc: color-mix(in srgb, var(--text) 16%, var(--cards, var(--card))); }
+  :is(.chip:not(.rsc), button.small, .seg button, button.primary, button.danger, .contact, .codebox)::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--fillc); clip-path: polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%); pointer-events: none; }
+  :is(.contact, .codebox) { --fillc: var(--cards, var(--card)); }
+  .contact:active { --fillc: var(--bg); }
+  :is(.chip, .seg button)[aria-pressed="true"], .contact.req .small.accept { --ringc: linear-gradient(135deg,#EBC862,#D4A22F); --fillc: linear-gradient(90deg,#D4A22F,#EBC862); color: #000; }
+  html[data-theme="xray"] :is(.chip, .seg button)[aria-pressed="true"] { --ringc: linear-gradient(135deg,#7AD7FF,#3A8DFF); --fillc: linear-gradient(90deg,#3A8DFF,#7AD7FF); }
+  button.primary { --ringc: linear-gradient(135deg,#EBC862,#D4A22F); --fillc: var(--brand); }
+  button.danger { --ringc: #F97066; --fillc: var(--danger); }
+  html[data-reading="1"][data-rstyle] .composer button.primary { --fillc: linear-gradient(var(--rxm1), var(--rxm2)); }
+  .bubble button.small { --ringc: #DDAE40; --fillc: #0D1C39; }
+  .contact.req .small.block { --ringc: #F97066; --fillc: rgba(249,112,102,.35); }
+  .contact.req { --ringc: linear-gradient(135deg,#EBC862,#D4A22F); }
+  /* FIX8b: ثيم X-RAY (Glass Bee) يأخذ حلقة زرقاء كبقية عناصره، وبقية الثيمات (Night, Honey, Moon, Day) ذهبية عبر متغيرات الثيم */
+  html[data-theme="xray"] :is(button.primary, .contact.req) { --ringc: linear-gradient(135deg,#7AD7FF,#3A8DFF); }
+  html[data-theme="xray"] .contact.req .small.accept { --ringc: linear-gradient(135deg,#7AD7FF,#3A8DFF); --fillc: linear-gradient(90deg,#3A8DFF,#7AD7FF); }
 </style>
 </head>
 <body>
