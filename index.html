@@ -728,6 +728,12 @@
   /* FIX8b: ثيم X-RAY (Glass Bee) يأخذ حلقة زرقاء كبقية عناصره، وبقية الثيمات (Night, Honey, Moon, Day) ذهبية عبر متغيرات الثيم */
   html[data-theme="xray"] :is(button.primary, .contact.req) { --ringc: linear-gradient(135deg,#7AD7FF,#3A8DFF); }
   html[data-theme="xray"] .contact.req .small.accept { --ringc: linear-gradient(135deg,#7AD7FF,#3A8DFF); --fillc: linear-gradient(90deg,#3A8DFF,#7AD7FF); }
+  /* FIX9: مقابض الشرائط سداسية فاتحة بنقطة داكنة (ظاهرة فوق المسار الذهبي)، وشرائح أنماط القراءة بحلقة سداسية كاملة */
+  input[type="range"]::-webkit-slider-thumb { width: 32px; height: 36px; margin-top: -9px; border: 0; background: radial-gradient(circle,#0B1830 0 22%,#F4F8FF 24%); clip-path: var(--hx6); }
+  input[type="range"]::-moz-range-thumb { width: 32px; height: 36px; border: 0; border-radius: 0; background: radial-gradient(circle,#0B1830 0 22%,#F4F8FF 24%); clip-path: var(--hx6); }
+  .chip.rsc { position: relative; isolation: isolate; background: var(--c1) !important; box-shadow: none !important; --fillc: linear-gradient(135deg, color-mix(in srgb, var(--c2) 85%, #000) 0 62%, color-mix(in srgb, var(--c1) 45%, var(--c2)) 100%); }
+  .chip.rsc::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--fillc); clip-path: polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%); pointer-events: none; }
+  .chip.rsc[aria-pressed="true"] { background: #fff !important; --fillc: linear-gradient(135deg, var(--c2) 0 40%, var(--c1) 100%); }
 </style>
 </head>
 <body>
@@ -2913,6 +2919,7 @@ function scrambleLoop(el, finalText) {
 }
 function hpuNode() {
   const el = h("span", { class: "hpu", "aria-label": "byHPU" }, "©byHPU™");
+  requestAnimationFrame(() => scrambleLoop(el, "©byHPU™"));
   return el;
 }
 
