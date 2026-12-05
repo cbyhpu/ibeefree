@@ -786,6 +786,23 @@
   #ibfnav .nb svg { width: 21px; height: 21px; stroke-width: 2.2; }
   #ibfnav .nb.rsv { opacity: .65; }
   #ibfnav .nb em.sn { font-style: normal; font-size: 9px; font-weight: 800; color: var(--title, #EBC862); letter-spacing: .02em; }
+  /* ===== FIX11: نيلي عميق + ذهبي/كهرماني حاد (من الصور المرجعية) ===== */
+  :root { --gold-m: linear-gradient(135deg,#FFE9A0 0%,#F2B92E 38%,#B8801A 64%,#F7D15C 100%); }
+  html[data-theme="night"] { --bg: #040B1F; --bgimg: linear-gradient(180deg,#030918 0%,#071634 52%,#040C22 100%); --card: #0B1A44; --cards: #0B1A44; --text: #F2F6FF; --muted: #A3B4D6; --brand: #F2B92E; --hdr: #060F2B; --title: #FFCB47; --mine: #F2B92E; --theirs: #0F2457; --line: #243C7A; }
+  html[data-theme="xray"] { --bg: #02071A; --bgimg: linear-gradient(160deg,#01030F 0%,#0A2250 45%,#030A1F 100%); --card: rgba(70,120,255,.08); --cards: #08183A; --brand: #F2B92E; --hdr: rgba(5,15,45,.92); --title: #FFCB47; --mine: #F2B92E; --theirs: rgba(70,120,255,.14); --line: rgba(242,185,46,.30); }
+  /* لمسات معدنية على الحدود والعناصر النشطة */
+  .hsw.on, .hext.on, .chip[aria-pressed="true"], .hexbtn, .szhex, .hbadge, button.primary, #ibfpop .pb, #ibfnav .nb.open > span { background: var(--gold-m); }
+  /* وهج خارجي محدود على الخطوط فقط (النص بلا ظل) */
+  header { box-shadow: 0 1px 0 rgba(255,203,71,.6), 0 3px 10px -2px rgba(242,185,46,.22); }
+  #focusbar { box-shadow: 0 1px 0 rgba(255,203,71,.35); }
+  #ibfnav { box-shadow: 0 -1px 0 rgba(255,203,71,.5), 0 -3px 10px -2px rgba(242,185,46,.18); }
+  /* ===== FIX12: 4 ثيمات جديدة (تباين عالٍ: نص فاتح على داكن، ونص أسود على لون لامع) ===== */
+  html[data-theme="crimson"] { --bg: #071A5E; --bgimg: linear-gradient(160deg,#040F3D 0%,#0A2A8F 45%,#051455 100%); --card: #0D2A86; --cards: #0D2A86; --text: #FFFFFF; --muted: #D3DEFF; --brand: #FF4A33; --brand-text: #000; --hdr: #061654; --title: #FFFFFF; --mine: #FF4A33; --mine-text: #000; --theirs: #14378F; --line: rgba(255,255,255,.30); --danger: #F97066; --gold-m: linear-gradient(135deg,#FFD0C8,#FF6B57 40%,#FF4A33 70%,#FF8F7E); }
+  html[data-theme="pop"] { --bg: #061A24; --bgimg: linear-gradient(160deg,#04121A 0%,#0B2E3E 55%,#061A24 100%); --card: #0B2E3E; --cards: #0B2E3E; --text: #FFFFFF; --muted: #A8EDF8; --brand: #FF2E93; --brand-text: #000; --hdr: #04121A; --title: #FFE600; --mine: #FF2E93; --mine-text: #000; --theirs: #0B3A4F; --line: rgba(0,229,255,.40); --danger: #F97066; --gold-m: linear-gradient(135deg,#FFF59D,#FF2E93 55%,#00E5FF); }
+  html[data-theme="cyber"] { --bg: #0B0D10; --bgimg: linear-gradient(160deg,#07090B 0%,#161B22 55%,#0B0D10 100%); --card: #161B22; --cards: #161B22; --text: #F5F7FA; --muted: #A9BDC9; --brand: #FF7A00; --brand-text: #000; --hdr: #0E1216; --title: #00E5FF; --mine: #FF7A00; --mine-text: #000; --theirs: #1B2A33; --line: rgba(0,229,255,.38); --danger: #F97066; --gold-m: linear-gradient(135deg,#FFC27A,#FF7A00 55%,#FF9A3C); }
+  html[data-theme="venom"] { --bg: #050A06; --bgimg: linear-gradient(160deg,#030603 0%,#0E1A0F 55%,#050A06 100%); --card: #0E1A0F; --cards: #0E1A0F; --text: #F2FFE8; --muted: #B1CF98; --brand: #B6FF00; --brand-text: #000; --hdr: #070E08; --title: #D4FF3A; --mine: #B6FF00; --mine-text: #000; --theirs: #14301A; --line: rgba(182,255,0,.38); --danger: #F97066; --gold-m: linear-gradient(135deg,#F4FF8A,#B6FF00 55%,#7CCB00); }
+  html[data-theme="crimson"] input, html[data-theme="crimson"] textarea, html[data-theme="crimson"] select, html[data-theme="pop"] input, html[data-theme="pop"] textarea, html[data-theme="pop"] select, html[data-theme="cyber"] input, html[data-theme="cyber"] textarea, html[data-theme="cyber"] select, html[data-theme="venom"] input, html[data-theme="venom"] textarea, html[data-theme="venom"] select { background: var(--card); color: var(--text); border-color: var(--line); color-scheme: dark; }
+  html[data-theme="crimson"] ::placeholder, html[data-theme="pop"] ::placeholder, html[data-theme="cyber"] ::placeholder, html[data-theme="venom"] ::placeholder { color: var(--muted); opacity: 1; }
 </style>
 </head>
 <body>
@@ -1383,9 +1400,13 @@ const BEE_THEMES = [
   { id: "xray",  dark: true,  prev: "linear-gradient(135deg,#020912,#0B2A4A 55%,#78BEFF)" },
   { id: "honey", dark: true,  prev: "linear-gradient(135deg,#15100A,#33250F)" },
   { id: "moon",  dark: true,  prev: "linear-gradient(135deg,#0E1013,#242A33)" },
-  { id: "day",   dark: false, prev: "linear-gradient(135deg,#F4F1E8,#FFFFFF)" }
+  { id: "crimson", dark: true, prev: "linear-gradient(135deg,#071A5E,#FF4A33 60%,#FFFFFF)" },
+  { id: "pop",    dark: true, prev: "linear-gradient(135deg,#061A24,#00E5FF 45%,#FF2E93 75%,#FFE600)" },
+  { id: "cyber",  dark: true, prev: "linear-gradient(135deg,#0B0D10,#00E5FF 50%,#FF7A00)" },
+  { id: "venom",  dark: true, prev: "linear-gradient(135deg,#050A06,#14301A 50%,#B6FF00)" },
+  { id: "day",   dark: false, hide: true, prev: "linear-gradient(135deg,#F4F1E8,#FFFFFF)" }   // وضع النهار يُفعَّل من مفتاح Dark mode فقط
 ];
-const THEME_NAMES = { night: "Night Bee", xray: "Glass Bee", honey: "Honey Bee", moon: "Moon Bee", day: "Day Bee" };
+const THEME_NAMES = { night: "Night Bee", xray: "Glass Bee", honey: "Honey Bee", moon: "Moon Bee", day: "Day Bee", crimson: "Crimson Royal Bee", pop: "Pop Cyan Pink Bee", cyber: "Cyber Orange Cyan Bee", venom: "Acid Lime Venom Bee" };
 const VP_BASE = "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content";
 let UI = { theme: "night", lastDark: "night", bright: 100, scale: 100, anim: "full", reading: false, rstyle: "blue" };
 try { Object.assign(UI, JSON.parse(localStorage.getItem("ibf_ui") || "{}")); } catch (_) {}
@@ -1456,7 +1477,7 @@ function buildAppearance(render) {
       h("h4", { class: "h4" }, s9("bright")),
       rangeRow(br, bv),
       h("h4", { class: "h4" }, s9("themes")),
-      h("div", { class: "chips" }, ...BEE_THEMES.map((th) => {
+      h("div", { class: "chips" }, ...BEE_THEMES.filter((th) => !th.hide).map((th) => {
         const b = h("button", { type: "button", class: "chip", "aria-pressed": String(UI.theme === th.id) }, h("span", { class: "tsw", style: "background:" + th.prev }), THEME_NAMES[th.id]);
         b.addEventListener("click", () => { setTheme(th.id); render(); }); return b;
       })),
