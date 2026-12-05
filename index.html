@@ -782,6 +782,10 @@
   #ibfpop .pb em { font-style: normal; font-size: 9px; font-weight: 800; line-height: 1; }
   #ibfpop .pb.on > span { background: linear-gradient(135deg,#EBC862,#D4A22F); color: #0B1830; }
   @media (max-height: 420px) { #ibfnav .nb, #ibfnav .nb.nbc { width: 38px; height: 32px; } }
+  /* ===== FIX10: أيقونات الخانات أوضح + خانة محجوزة بعبارة soon ===== */
+  #ibfnav .nb svg { width: 21px; height: 21px; stroke-width: 2.2; }
+  #ibfnav .nb.rsv { opacity: .65; }
+  #ibfnav .nb em.sn { font-style: normal; font-size: 9px; font-weight: 800; color: var(--title, #EBC862); letter-spacing: .02em; }
 </style>
 </head>
 <body>
@@ -4170,7 +4174,7 @@ function navUp() {
   const IC = {
     camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
-    like: '<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 3l-.5 2H19a1.5 1.5 0 0 1 1.5 1.8l-1.3 6A2 2 0 0 1 17.2 19H7"/>',
+    like: '<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.7 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>',
     flip: '<path d="M4 8V5h3M20 16v3h-3M5 8a8 8 0 0 1 13-2M19 16a8 8 0 0 1-13 2"/>',
     cog: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
     call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
@@ -4190,7 +4194,7 @@ function navUp() {
   const svg = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + "</svg>";
   const nav = document.createElement("nav");
   nav.id = "ibfnav"; nav.setAttribute("dir", "ltr");
-  const mk = (key, icon) => { const b = document.createElement("button"); b.type = "button"; b.className = "nb"; b.dataset.k = key; b.innerHTML = "<span>" + (icon ? svg(icon) : "") + "</span>"; return b; };
+  const mk = (key, icon) => { const b = document.createElement("button"); b.type = "button"; b.className = "nb"; b.dataset.k = key; b.innerHTML = "<span>" + (icon ? svg(icon) : '<em class="sn"></em>') + "</span>"; return b; };
   const bCam = mk("camera", "camera"), bMic = mk("mic", "mic"), bLike = mk("like", "like"), bRsv = mk("rsv", "");
   bRsv.classList.add("rsv"); bRsv.disabled = true; bRsv.tabIndex = -1; bRsv.setAttribute("aria-disabled", "true");   // مكان محجوز فارغ
   nav.append(bCam, bMic, bLike, bRsv);
@@ -4226,6 +4230,7 @@ function navUp() {
   const sync = () => {
     const L = tx();
     [[bCam, L.camera], [bMic, L.mic], [bLike, L.like], [bRsv, L.rsv]].forEach(([b, x]) => { b.setAttribute("aria-label", x); b.title = x; });
+    const sn = bRsv.querySelector(".sn"); if (sn) sn.textContent = L.soon;
     document.documentElement.toggleAttribute("data-nav", !!me);   // يظهر بعد تسجيل الدخول فقط
     if (!me) closePop();
   };
