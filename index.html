@@ -769,6 +769,19 @@
   .tune input[type="range"]::-webkit-slider-runnable-track { height: 14px; background: var(--tg, linear-gradient(90deg,#EBC862 var(--p,50%),var(--trk) var(--p,50%))); outline: 1px solid rgba(255,255,255,.35); outline-offset: -1px; }
   .tune input[type="range"]::-moz-range-track { height: 14px; background: var(--tg, var(--trk)); }
   .tune input[type="range"]::-moz-range-progress { background: transparent; }
+  /* ===== FIX9: شريط 4 خانات (كاميرا، مايك، إعجاب، محجوز) + نوافذ سداسية منبثقة ===== */
+  #ibfnav { gap: 16px; }
+  #ibfnav .nb, #ibfnav .nb.nbc { width: 44px; height: 38px; opacity: 1; pointer-events: auto; cursor: pointer; }
+  #ibfnav .nb svg { width: 18px; height: 18px; }
+  #ibfnav .nb.rsv { opacity: .3; pointer-events: none; cursor: default; }
+  #ibfnav .nb.open > span { background: linear-gradient(135deg,#EBC862,#D4A22F); color: #000; }
+  #ibfpop { position: fixed; z-index: 140; display: flex; gap: 8px; }
+  #ibfpop .pb { width: 72px; height: 64px; padding: 2px; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; background: linear-gradient(135deg,#EBC862,#D4A22F); clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }
+  #ibfpop .pb > span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; height: 100%; background: #0B1830; color: #EBC862; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+  #ibfpop .pb svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #ibfpop .pb em { font-style: normal; font-size: 9px; font-weight: 800; line-height: 1; }
+  #ibfpop .pb.on > span { background: linear-gradient(135deg,#EBC862,#D4A22F); color: #0B1830; }
+  @media (max-height: 420px) { #ibfnav .nb, #ibfnav .nb.nbc { width: 38px; height: 32px; } }
 </style>
 </head>
 <body>
@@ -2912,7 +2925,17 @@ function initFocusBar() {
   const br = h("button", { class: "fb-q", type: "button", "aria-label": s9("bright") });
   br.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="#FFD34D"/><g stroke="#FFD34D" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g></svg>';
   br.addEventListener("click", cycleBright);
-  bar.replaceChildren(clk, dk, br, bat, net);
+  // زر كتم كل صوت التطبيق (الحالة عامة: window.IBF_MUTED + الحدث ibf:mute؛ ربط الأصوات لاحقاً)
+  const MU_L = { ar: "كتم كل الأصوات", en: "Mute all sound", fr: "Couper tout le son" };
+  const mu = h("button", { class: "fb-q", type: "button" });
+  const muIcon = (m) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="#EBC862" stroke="#EBC862" stroke-width="1.5" stroke-linejoin="round"/>' + (m ? '<path d="M16 9.5l5 5M21 9.5l-5 5" stroke="#EBC862" stroke-width="2" stroke-linecap="round"/>' : '<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="#EBC862" stroke-width="2" stroke-linecap="round"/>') + "</svg>";
+  const applyMute = () => { document.querySelectorAll("audio, video").forEach((m) => { m.muted = !!window.IBF_MUTED || m.dataset.ibfm === "1"; }); };
+  window.IBF_MUTED = false; try { window.IBF_MUTED = localStorage.getItem("ibf_mute") === "1"; } catch (_) {}
+  const drawMute = () => { mu.innerHTML = muIcon(window.IBF_MUTED); mu.setAttribute("aria-pressed", String(!!window.IBF_MUTED)); mu.setAttribute("aria-label", MU_L[LANG] || MU_L.en); mu.title = MU_L[LANG] || MU_L.en; mu.style.opacity = window.IBF_MUTED ? ".6" : "1"; };
+  mu.addEventListener("click", () => { window.IBF_MUTED = !window.IBF_MUTED; try { localStorage.setItem("ibf_mute", window.IBF_MUTED ? "1" : "0"); } catch (_) {} drawMute(); applyMute(); document.dispatchEvent(new CustomEvent("ibf:mute", { detail: { muted: window.IBF_MUTED } })); });
+  new MutationObserver(() => { if (window.IBF_MUTED) applyMute(); }).observe(document.body, { childList: true, subtree: true });
+  drawMute(); if (window.IBF_MUTED) applyMute();
+  bar.replaceChildren(clk, dk, mu, br, bat, net);
 
   const pad = (n) => String(n).padStart(2, "0");
   function drawClock() {
@@ -4144,24 +4167,70 @@ function navUp() {
 (function setupNavBar() {
   const root = document.getElementById("root");
   if (!root || document.getElementById("ibfnav")) return;
+  const IC = {
+    camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    like: '<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 3l-.5 2H19a1.5 1.5 0 0 1 1.5 1.8l-1.3 6A2 2 0 0 1 17.2 19H7"/>',
+    flip: '<path d="M4 8V5h3M20 16v3h-3M5 8a8 8 0 0 1 13-2M19 16a8 8 0 0 1-13 2"/>',
+    cog: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    vmsg: '<path d="M4 12v0M8 8v8M12 5v14M16 8v8M20 12v0"/>',
+    clar: '<path d="M3 12h2l2-6 3 12 3-9 2 3h6"/>',
+    off: '<path d="M3 3l18 18"/>'
+  };
+  const T = {
+    ar: { camera: "كاميرا", mic: "ميكروفون", like: "إعجاب", rsv: "محجوز", tog: "تشغيل", flip: "قلب", cset: "إعدادات", call: "اتصال", vmsg: "رسالة", clar: "وضوح", soon: "قريباً", on: "الكاميرا تعمل", off: "الكاميرا متوقفة", modes: ["الوضوح: إيقاف", "الوضوح: صوت بشري", "الوضوح: عزل الضجيج", "الوضوح: أقصى"] },
+    en: { camera: "Camera", mic: "Mic", like: "Like", rsv: "Reserved", tog: "On/Off", flip: "Flip", cset: "Settings", call: "Call", vmsg: "Message", clar: "Clarity", soon: "Coming soon", on: "Camera on", off: "Camera off", modes: ["Clarity: off", "Clarity: voice boost", "Clarity: noise reduction", "Clarity: max"] },
+    fr: { camera: "Caméra", mic: "Micro", like: "J'aime", rsv: "Réservé", tog: "On/Off", flip: "Retourner", cset: "Réglages", call: "Appel", vmsg: "Message", clar: "Clarté", soon: "Bientôt", on: "Caméra active", off: "Caméra coupée", modes: ["Clarté : off", "Clarté : voix", "Clarté : anti-bruit", "Clarté : max"] }
+  };
+  const tx = () => T[LANG] || T.en;
+  const ST = { cam: false, facing: "user", enh: 0 };           // كل شيء مغلق افتراضياً
+  const HK = window.IBF_HOOKS = window.IBF_HOOKS || {};          // نقاط ربط للمستقبل: IBF_HOOKS.camera.toggle(on) ... إلخ
+  const fire = (name, detail) => { try { const f = HK[name]; if (typeof f === "function") f(detail); } catch (e) { console.error(e); } document.dispatchEvent(new CustomEvent("ibf:" + name, { detail })); };
+  const svg = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + "</svg>";
   const nav = document.createElement("nav");
   nav.id = "ibfnav"; nav.setAttribute("dir", "ltr");
-  const mk = (key, idx, fn, cls) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "nb" + (cls ? " " + cls : ""); b.dataset.i = idx;
-    b.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true">' + NAV_ICONS[key] + "</svg></span>";
-    b.disabled = true; b.tabIndex = -1; b.setAttribute("aria-disabled", "true");   // FIX5: معطّل، مكان محجوز فقط
-    return b;
-  };
-  nav.append(mk("back", 0, navBack), mk("home", 1, navHome, "nbc"), mk("top", 2, navUp));
+  const mk = (key, icon) => { const b = document.createElement("button"); b.type = "button"; b.className = "nb"; b.dataset.k = key; b.innerHTML = "<span>" + (icon ? svg(icon) : "") + "</span>"; return b; };
+  const bCam = mk("camera", "camera"), bMic = mk("mic", "mic"), bLike = mk("like", "like"), bRsv = mk("rsv", "");
+  bRsv.classList.add("rsv"); bRsv.disabled = true; bRsv.tabIndex = -1; bRsv.setAttribute("aria-disabled", "true");   // مكان محجوز فارغ
+  nav.append(bCam, bMic, bLike, bRsv);
   root.after(nav);
+  let pop = null, popFor = null;
+  const closePop = () => { if (pop) { pop.remove(); pop = null; } if (popFor) popFor.classList.remove("open"); popFor = null; };
+  const pb = (icon, label, fn, on, off) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "pb" + (on ? " on" : "");
+    b.innerHTML = "<span>" + '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[icon] + (off ? IC.off : "") + "</svg><em>" + label + "</em></span>";
+    b.addEventListener("click", (e) => { e.stopPropagation(); fn(b); }); return b;
+  };
+  const open = (anchor, items) => {
+    if (popFor === anchor) { closePop(); return; }
+    closePop(); popFor = anchor; anchor.classList.add("open");
+    pop = document.createElement("div"); pop.id = "ibfpop"; pop.setAttribute("dir", "ltr");
+    items.forEach((x) => pop.append(x)); document.body.append(pop);
+    const r = anchor.getBoundingClientRect(), nr = nav.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.bottom = Math.round(innerHeight - nr.top + 8) + "px";
+    pop.style.left = Math.round(Math.min(Math.max(6, r.left + r.width / 2 - w / 2), innerWidth - w - 6)) + "px";
+  };
+  bCam.addEventListener("click", () => open(bCam, [
+    pb("camera", tx().tog, (b) => { ST.cam = !ST.cam; b.classList.toggle("on", ST.cam); b.querySelector("svg").innerHTML = IC.camera + (ST.cam ? "" : IC.off); toast(ST.cam ? tx().on : tx().off); fire("camera", { action: "toggle", on: ST.cam }); }, ST.cam, !ST.cam),
+    pb("flip", tx().flip, () => { ST.facing = ST.facing === "user" ? "environment" : "user"; fire("camera", { action: "flip", facing: ST.facing }); }),
+    pb("cog", tx().cset, () => { toast(tx().soon); fire("camera", { action: "settings" }); })
+  ]));
+  bMic.addEventListener("click", () => open(bMic, [
+    pb("call", tx().call, () => { toast(tx().soon); fire("mic", { action: "voiceCall" }); }),
+    pb("vmsg", tx().vmsg, () => { toast(tx().soon); fire("mic", { action: "voiceMessage" }); }),
+    pb("clar", tx().clar, (b) => { ST.enh = (ST.enh + 1) % 4; b.classList.toggle("on", ST.enh > 0); toast(tx().modes[ST.enh]); fire("mic", { action: "enhance", mode: ["off", "voice", "denoise", "max"][ST.enh] }); }, ST.enh > 0)
+  ]));
+  bLike.addEventListener("click", () => { closePop(); fire("like", { action: "like" }); });
+  document.addEventListener("pointerdown", (e) => { if (pop && !pop.contains(e.target) && !nav.contains(e.target)) closePop(); }, true);
   const sync = () => {
-    const L = NAVTXT[LANG] || NAVTXT.en;
-    nav.querySelectorAll(".nb").forEach((b) => { const x = L[+b.dataset.i]; b.setAttribute("aria-label", x); b.title = x; });
+    const L = tx();
+    [[bCam, L.camera], [bMic, L.mic], [bLike, L.like], [bRsv, L.rsv]].forEach(([b, x]) => { b.setAttribute("aria-label", x); b.title = x; });
     document.documentElement.toggleAttribute("data-nav", !!me);   // يظهر بعد تسجيل الدخول فقط
+    if (!me) closePop();
   };
   new MutationObserver(sync).observe(root, { childList: true });
-  setInterval(sync, 1000);   // احتياط: لو تأخر تعيين المستخدم عن رسم الشاشة
+  setInterval(sync, 1000);
   sync();
 })();
 
