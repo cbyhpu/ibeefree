@@ -858,6 +858,27 @@
     #splash .sp-c { font-size: min(6.4vw, 34px, 7dvh); }
     #splash .sp-d { font-size: min(4.6vw, 26px, 5.5dvh); margin-top: -4px; }
   }
+  /* ===== الوضع الأفقي: مقاس سطح المكتب + شريط الأزرار جانبي + ترتيب الشاشة الرئيسية ===== */
+  .lsonly { display: none; }
+  #ibflz { position: fixed; z-index: 400; display: flex; gap: 8px; padding: 8px 12px; background: var(--card, #14202e); border: 1px solid #EBC862; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #ibflz .lzb { width: 40px; height: 44px; padding: 0; border: 0; border-radius: 0; font-size: 17px; font-weight: 800; color: #EBC862; background: #0B1830; clip-path: var(--hx6); box-shadow: inset 0 0 0 2px #EBC862; }
+  #ibflz .lzb.on { background: linear-gradient(#EBC862,#D4A22F); color: #000; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .fb-q.lsonly { display: grid; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
+    #focusbar { grid-column: 1; grid-row: 1; zoom: var(--lz, .65); }
+    #root { grid-column: 1; grid-row: 2; min-height: 0; zoom: var(--lz, .65); }
+    #ibfnav { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; justify-content: center; gap: 10px; padding: 6px 6px; box-shadow: -1px 0 0 rgba(255,203,71,.5); }
+    html[data-navside="left"] body { grid-template-columns: auto minmax(0, 1fr); }
+    html[data-navside="left"] #focusbar, html[data-navside="left"] #root { grid-column: 2; }
+    html[data-navside="left"] #ibfnav { grid-column: 1; box-shadow: 1px 0 0 rgba(255,203,71,.5); }
+    .screen.home { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; align-content: start; }
+    .screen.home > header, .screen.home > #addMsg, .screen.home > .wcard, .screen.home > .flbar, .screen.home > .list { grid-column: 1 / -1; }
+    .screen.home > .codebox { grid-column: 1; margin: 4px 10px; padding-block: 4px; }
+    .screen.home > .add:not([style]) { grid-column: 2; padding: 4px 10px 0; }
+    .screen.home > .add[style] { grid-column: 1; padding-top: 2px; }
+    .screen.home > .toolrow { grid-column: 2; margin-left: auto; margin-right: 0; padding-right: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -3015,7 +3036,39 @@ function initFocusBar() {
   mu.addEventListener("click", () => { window.IBF_MUTED = !window.IBF_MUTED; try { localStorage.setItem("ibf_mute", window.IBF_MUTED ? "1" : "0"); } catch (_) {} drawMute(); applyMute(); document.dispatchEvent(new CustomEvent("ibf:mute", { detail: { muted: window.IBF_MUTED } })); });
   new MutationObserver(() => { if (window.IBF_MUTED) applyMute(); }).observe(document.body, { childList: true, subtree: true });
   drawMute(); if (window.IBF_MUTED) applyMute();
-  bar.replaceChildren(clk, dk, mu, br, bat, net);
+  // ===== الوضع الأفقي فقط: مقاس العرض (5 خيارات) + جهة شريط الأزرار =====
+  const LZ = [0.55, 0.65, 0.75, 0.85, 0.95];
+  let lzI = 1; try { const v = parseInt(localStorage.getItem("ibf_lz"), 10); if (v >= 0 && v < 5) lzI = v; } catch (_) {}
+  const rootEl = document.documentElement;
+  rootEl.style.setProperty("--lz", LZ[lzI]);
+  let nSide = "right"; try { if (localStorage.getItem("ibf_ns") === "left") nSide = "left"; } catch (_) {}
+  rootEl.setAttribute("data-navside", nSide);
+  const zb = h("button", { class: "fb-q lsonly", type: "button", "aria-label": "Desktop size" });
+  zb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#EBC862" stroke-width="2"/><path d="M15 15l5.5 5.5" stroke="#EBC862" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const sb = h("button", { class: "fb-q lsonly", type: "button", "aria-label": "Move buttons" });
+  sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" fill="none" stroke="#EBC862" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  sb.addEventListener("click", () => {
+    nSide = nSide === "right" ? "left" : "right"; rootEl.setAttribute("data-navside", nSide);
+    try { localStorage.setItem("ibf_ns", nSide); } catch (_) {}
+  });
+  let lzPop = null;
+  const closeLz = () => { if (lzPop) { lzPop.remove(); lzPop = null; } };
+  zb.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (lzPop) { closeLz(); return; }
+    lzPop = h("div", { id: "ibflz", dir: "ltr" }, ...LZ.map((z, i) => {
+      const b = h("button", { type: "button", class: "lzb" + (i === lzI ? " on" : ""), "aria-label": String(i + 1) }, String(i + 1));
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); lzI = i; rootEl.style.setProperty("--lz", z); try { localStorage.setItem("ibf_lz", String(i)); } catch (_) {} closeLz(); });
+      return b;
+    }));
+    document.body.append(lzPop);
+    const r = zb.getBoundingClientRect(), w = lzPop.offsetWidth;
+    lzPop.style.top = Math.round(r.bottom + 6) + "px";
+    lzPop.style.left = Math.round(Math.min(Math.max(6, r.left + r.width / 2 - w / 2), innerWidth - w - 6)) + "px";
+  });
+  document.addEventListener("pointerdown", (e) => { if (lzPop && !lzPop.contains(e.target) && !zb.contains(e.target)) closeLz(); }, true);
+  window.addEventListener("resize", closeLz);
+  bar.replaceChildren(clk, dk, mu, br, zb, sb, bat, net);
 
   const pad = (n) => String(n).padStart(2, "0");
   function drawClock() {
@@ -4306,8 +4359,15 @@ function navUp() {
     pop = document.createElement("div"); pop.id = "ibfpop"; pop.setAttribute("dir", "ltr");
     items.forEach((x) => pop.append(x)); document.body.append(pop);
     const r = anchor.getBoundingClientRect(), nr = nav.getBoundingClientRect(), w = pop.offsetWidth;
+    if (matchMedia("(orientation: landscape) and (max-height: 560px)").matches) {
+      const ph = pop.offsetHeight;
+      pop.style.bottom = "auto";
+      pop.style.top = Math.round(Math.min(Math.max(6, r.top + r.height / 2 - ph / 2), innerHeight - ph - 6)) + "px";
+      pop.style.left = Math.round(document.documentElement.getAttribute("data-navside") === "left" ? nr.right + 8 : Math.max(6, nr.left - w - 8)) + "px";
+    } else {
     pop.style.bottom = Math.round(innerHeight - nr.top + 8) + "px";
     pop.style.left = Math.round(Math.min(Math.max(6, r.left + r.width / 2 - w / 2), innerWidth - w - 6)) + "px";
+    }
   };
   bCam.addEventListener("click", () => open(bCam, [
     pb("camera", tx().tog, (b) => { ST.cam = !ST.cam; b.classList.toggle("on", ST.cam); b.querySelector("svg").innerHTML = IC.camera + (ST.cam ? "" : IC.off); toast(ST.cam ? tx().on : tx().off); fire("camera", { action: "toggle", on: ST.cam }); }, ST.cam, !ST.cam),
