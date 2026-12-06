@@ -279,9 +279,14 @@
   .composer button.primary { padding: 6px 16px; font-size: 14px; min-height: 36px; }
   .composer button.attach { width: 34px; height: 36px; padding: 0; font-size: 18px; display: grid; place-items: center; }
   .sp-s[lang="ar"] { font-family: system-ui, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; letter-spacing: 0; font-weight: 800; }
-  #splash { position: fixed; inset: 0; z-index: 200; background: #0A0F4A; overflow: hidden; display: grid; place-items: center; transition: opacity .35s; }
-  #splash::before { content: ""; position: absolute; inset: -40px; background: url(splash.jpg) center/cover; filter: blur(28px); transform: scale(1.15); }
-  #splash img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  #splash { position: fixed; inset: 0; z-index: 200; background: radial-gradient(ellipse at 50% 45%, #1C2B9E 0%, #101760 45%, #070B33 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; transition: opacity .35s; font-family: Orbitron, "Segoe UI", Roboto, system-ui, sans-serif; user-select: none; }
+  #splash .sp-hex { position: relative; width: min(94vw, 600px); aspect-ratio: 2.25 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.2vw; }
+  #splash .sp-hex svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #splash .sp-t { position: relative; font-size: min(15vw, 92px); font-weight: 800; line-height: 1; color: #fff; letter-spacing: .01em; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  #splash .sp-t b { color: #F5A623; font-weight: 800; }
+  #splash .sp-s { position: relative; font-size: min(4.2vw, 24px); font-weight: 700; color: #F5A623; white-space: nowrap; letter-spacing: .08em; word-spacing: .3em; }
+  #splash .sp-c { font-size: min(6.4vw, 34px); font-weight: 800; color: #fff; text-align: center; line-height: 1.15; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  #splash .sp-d { font-size: min(4.6vw, 26px); color: #fff; text-align: center; margin-top: -14px; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
   #splash.out { opacity: 0; pointer-events: none; }
   #taptip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom, 0px)); z-index: 150; width: max-content; max-width: 90vw; text-align: center; pointer-events: none; background: #0B1830; color: #EBC862; font-weight: 800; font-size: 14px; line-height: 1.4; padding: 9px 30px; clip-path: var(--hx); box-shadow: 0 0 0 2px #EBC862 inset; animation: tippulse 1.6s ease-in-out infinite; }
   @keyframes tippulse { 50% { opacity: .55; } }
@@ -809,16 +814,16 @@
 </head>
 <body>
 <!-- ===== ZONE HTML | هيكل الصفحة + شاشة البداية (الواجهة) ===== -->
-<div id="splash" dir="ltr" role="presentation"><img src="splash.jpg" alt="" draggable="false"></div>
+<div id="splash" dir="ltr" role="presentation"><div class="sp-hex"><svg viewBox="0 0 450 200" preserveAspectRatio="none" aria-hidden="true"><polygon points="38,3 412,3 447,100 412,197 38,197 3,100" fill="#0A1030" stroke="#F5A623" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><div class="sp-t">I<b>B</b>eeFree</div><div class="sp-s">Think wild, stay free</div></div><div class="sp-c">&copy;byHPU&trade;</div><div class="sp-d">created by HPU team</div></div>
 <script>
 (function () {
   var el = document.getElementById("splash"); if (!el) return;
   /* خريطة الشعار حسب اللغة. لإضافة لغة: أضف سطراً هنا (de / it / es / ru) وأضفها إلى LANGS في سكربت التطبيق.
      RTL_LANGS: اللغات التي تُكتب من اليمين لليسار */
   var TAGLINES = {
-    ar: "عش الحرية 101%",
-    en: "Your 101% Freedom",
-    fr: "Votre liberté à 101%"
+    ar: "Think wild, stay free",
+    en: "Think wild, stay free",
+    fr: "Think wild, stay free"
     // de: "", it: "", es: "", ru: ""
   };
   var RTL_LANGS = { ar: true };
