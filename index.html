@@ -831,6 +831,33 @@
   .chips.thm { gap: 5px; }
   .chips.thm .chip { padding: 3px 10px !important; font-size: 12.5px; line-height: 1.25; }
   .chips.thm .tsw { width: 12px; height: 14px; margin-inline-end: 6px; }
+  /* ===== قائمة الأصدقاء: مضغوطة + شبكة/قائمة + فرز، وإصلاح الوضع الأفقي ===== */
+  .flbar { display: flex; justify-content: flex-end; gap: 8px; padding: 2px 12px 0; }
+  .flbar button.small { padding: 2px 12px; font-size: 13px; min-width: 44px; }
+  .list .contact { margin: 2px 8px; padding: 4px 18px; gap: 8px; min-height: 0; }
+  .list .contact .avatar { width: 30px; height: 30px; }
+  .list .contact .hbadge { height: 22px; min-width: 20px; font-size: 11px; margin-inline-start: 4px; }
+  .list .contact .acts button.small { padding: 2px 8px; font-size: 12px; }
+  .cn { min-width: 0; flex: 1 1 auto; font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .list.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .list.grid .contact { flex-wrap: wrap; row-gap: 2px; padding-inline: 14px; }
+  .list.grid .contact .acts { flex: 1 1 100%; justify-content: flex-end; margin: 0; }
+  .list.grid .empty { grid-column: 1 / -1; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .screen.home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .screen.home > * { flex: none; }
+    .screen.home > header { position: sticky; top: 0; z-index: 3; padding-top: 6px; padding-bottom: 6px; }
+    .screen.home > .list { overflow: visible; min-height: 80px; }
+    .screen.home .codebox { padding-top: 6px; padding-bottom: 6px; }
+    .screen.home .add { padding-top: 6px; }
+    .list.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #splash { gap: 6px; }
+    #splash .sp-hex { width: min(94vw, 600px, calc((100dvh - 96px) * 2.25)); }
+    #splash .sp-t { font-size: min(15vw, 92px, 15dvh); }
+    #splash .sp-s { font-size: min(4.2vw, 24px, 5dvh); }
+    #splash .sp-c { font-size: min(6.4vw, 34px, 7dvh); }
+    #splash .sp-d { font-size: min(4.6vw, 26px, 5.5dvh); margin-top: -4px; }
+  }
 </style>
 </head>
 <body>
@@ -3610,13 +3637,24 @@ async function removeFriend(c) {
   } catch (e) { console.error(e); alert(t(76) + explain(e)); }
 }
 
+const FL = { v: "list", s: "recent" };
+try { Object.assign(FL, JSON.parse(localStorage.getItem("ibf_fl") || "{}")); } catch (_) {}
+const saveFL = () => { try { localStorage.setItem("ibf_fl", JSON.stringify(FL)); } catch (_) {} };
 function renderContacts() {
   if (!listEl) return;
+  listEl.className = "list" + (FL.v === "grid" ? " grid" : "");
   if (!contacts.length) {
     listEl.replaceChildren(h("div", { class: "empty" }, t(31)));
     return;
   }
   const sorted = [...contacts].filter((c) => c.status !== "blocked").sort((a, b) => {
+    if (FL.s !== "recent") {
+      const pa = a.status === "pending" ? 0 : 1, pb = b.status === "pending" ? 0 : 1;
+      if (pa !== pb) return pa - pb;
+      const na = String(dispName(a) || a.name || ""), nb = String(dispName(b) || b.name || "");
+      const cmp = na.localeCompare(nb, undefined, { sensitivity: "base", numeric: true });
+      return FL.s === "za" ? -cmp : cmp;
+    }
     const ta = a.lastTs && a.lastTs.toMillis ? a.lastTs.toMillis() : 0;
     const tb = b.lastTs && b.lastTs.toMillis ? b.lastTs.toMillis() : 0;
     return tb - ta;
@@ -3625,14 +3663,14 @@ function renderContacts() {
   listEl.replaceChildren(...sorted.map((c) => {
     const avatar = avatarEl(c);
     if (c.status === "pending") {
-      return h("div", { class: "contact req" }, avatar, h("div", {}, c.name || t(32), t(33)), hexBadge(UNREAD["r:" + c.id]),
+      return h("div", { class: "contact req" }, avatar, h("div", { class: "cn" }, c.name || t(32), t(33)), hexBadge(UNREAD["r:" + c.id]),
         h("div", { class: "acts" },
           h("button", { class: "small accept", onclick: () => setStatus(c, "accepted") }, t(34)),
           h("button", { class: "small block", onclick: () => setStatus(c, "blocked") }, t(35))));
     }
     const rm = h("button", { class: "small", "aria-label": t(74) }, t(74));
     rm.addEventListener("click", (ev) => { ev.stopPropagation(); removeFriend(c); });
-    return h("div", { class: "contact", onclick: () => openChat(c) }, avatar, h("div", {}, dispName(c) || t(32)), presDots(c.id), hexBadge(UNREAD[c.id]), h("div", { class: "acts" }, rm));
+    return h("div", { class: "contact", onclick: () => openChat(c) }, avatar, h("div", { class: "cn" }, dispName(c) || t(32)), presDots(c.id), hexBadge(UNREAD[c.id]), h("div", { class: "acts" }, rm));
   }));
 }
 
@@ -3707,7 +3745,13 @@ function showList() {
     } finally { addBtn.disabled = false; }
   });
 
-  mount(h("div", { class: "screen" },
+  const vBtn = h("button", { type: "button", class: "small", "aria-label": "List / Grid" });
+  const sBtn = h("button", { type: "button", class: "small", "aria-label": "Sort" });
+  const paintFL = () => { vBtn.textContent = FL.v === "grid" ? "☰" : "▦"; sBtn.textContent = FL.s === "az" ? "A→Z" : FL.s === "za" ? "Z→A" : "⏱"; };
+  vBtn.addEventListener("click", () => { FL.v = FL.v === "grid" ? "list" : "grid"; saveFL(); paintFL(); renderContacts(); });
+  sBtn.addEventListener("click", () => { FL.s = FL.s === "recent" ? "az" : FL.s === "az" ? "za" : "recent"; saveFL(); paintFL(); renderContacts(); });
+  paintFL();
+  mount(h("div", { class: "screen home" },
     h("header", {}, h("h2", { "aria-label": APP_NAME }, brandNode()), ownerBadge(), hpuNode(), h("button", { class: "small", style: "color:#fff;border-color:#fff", onclick: showAbout }, t(47))),
     h("div", { class: "codebox" }, meAv, h("span", {}, t(48)), h("b", { class: "code" }, me.code), copyBtn),
     h("div", { class: "add" }, addInput, addBtn),
@@ -3715,6 +3759,7 @@ function showList() {
     addMsg,
     settingsRow(),
     welcomeCard(),
+    h("div", { class: "flbar" }, vBtn, sBtn),
     listEl));
   renderContacts();
   startPresence();
