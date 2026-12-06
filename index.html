@@ -810,6 +810,27 @@
   html[data-theme="venom"] { --bg: #050A06; --bgimg: linear-gradient(160deg,#030603 0%,#0E1A0F 55%,#050A06 100%); --card: #0E1A0F; --cards: #0E1A0F; --text: #F2FFE8; --muted: #B1CF98; --brand: #B6FF00; --brand-text: #000; --hdr: #070E08; --title: #D4FF3A; --mine: #B6FF00; --mine-text: #000; --theirs: #14301A; --line: rgba(182,255,0,.38); --danger: #F97066; --gold-m: linear-gradient(135deg,#F4FF8A,#B6FF00 55%,#7CCB00); }
   html[data-theme="crimson"] input, html[data-theme="crimson"] textarea, html[data-theme="crimson"] select, html[data-theme="pop"] input, html[data-theme="pop"] textarea, html[data-theme="pop"] select, html[data-theme="cyber"] input, html[data-theme="cyber"] textarea, html[data-theme="cyber"] select, html[data-theme="venom"] input, html[data-theme="venom"] textarea, html[data-theme="venom"] select { background: var(--card); color: var(--text); border-color: var(--line); color-scheme: dark; }
   html[data-theme="crimson"] ::placeholder, html[data-theme="pop"] ::placeholder, html[data-theme="cyber"] ::placeholder, html[data-theme="venom"] ::placeholder { color: var(--muted); opacity: 1; }
+  /* ===== لون حروف IBeeFree وَ ©byHPU™ حسب الثيم ===== */
+  html { --ibf-c: #F2B92E; }
+  html[data-theme="xray"] { --ibf-c: #7AD7FF; }
+  html[data-theme="honey"] { --ibf-c: #FFB300; }
+  html[data-theme="moon"] { --ibf-c: #9FB4D6; }
+  html[data-theme="crimson"] { --ibf-c: #FF4A33; }
+  html[data-theme="pop"] { --ibf-c: #FF2E93; }
+  html[data-theme="cyber"] { --ibf-c: #FF7A00; }
+  html[data-theme="venom"] { --ibf-c: #B6FF00; }
+  @keyframes ibfwave { 0%, 16%, 100% { color: #fff; } 4%, 10% { color: var(--ibf-c); } }
+  @keyframes hpubeat {
+    0%   { color: #cdd6ea; transform: scale(1); }
+    10%  { color: var(--ibf-c); transform: scale(1.16); }
+    20%  { color: #cdd6ea; transform: scale(1.02); }
+    30%  { color: var(--ibf-c); transform: scale(1.10); }
+    42%, 100% { color: #cdd6ea; transform: scale(1); }
+  }
+  /* ===== قائمة الثيمات: مضغوطة ===== */
+  .chips.thm { gap: 5px; }
+  .chips.thm .chip { padding: 3px 10px !important; font-size: 12.5px; line-height: 1.25; }
+  .chips.thm .tsw { width: 12px; height: 14px; margin-inline-end: 6px; }
 </style>
 </head>
 <body>
@@ -1484,7 +1505,7 @@ function buildAppearance(render) {
       h("h4", { class: "h4" }, s9("bright")),
       rangeRow(br, bv),
       h("h4", { class: "h4" }, s9("themes")),
-      h("div", { class: "chips" }, ...BEE_THEMES.filter((th) => !th.hide).map((th) => {
+      h("div", { class: "chips thm" }, ...BEE_THEMES.filter((th) => !th.hide).map((th) => {
         const b = h("button", { type: "button", class: "chip", "aria-pressed": String(UI.theme === th.id) }, h("span", { class: "tsw", style: "background:" + th.prev }), THEME_NAMES[th.id]);
         b.addEventListener("click", () => { setTheme(th.id); render(); }); return b;
       })),
