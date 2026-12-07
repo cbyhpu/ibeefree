@@ -848,8 +848,6 @@
     .screen.home > * { flex: none; }
     .screen.home > header { position: sticky; top: 0; z-index: 3; padding-top: 6px; padding-bottom: 6px; }
     .screen.home > .list { overflow: visible; min-height: 80px; }
-    .screen.home .codebox { padding-top: 6px; padding-bottom: 6px; }
-    .screen.home .add { padding-top: 6px; }
     .list.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     #splash { gap: 6px; }
     #splash .sp-hex { width: min(94vw, 600px, calc((100dvh - 96px) * 2.25)); }
@@ -858,6 +856,32 @@
     #splash .sp-c { font-size: min(6.4vw, 34px, 7dvh); }
     #splash .sp-d { font-size: min(4.6vw, 26px, 5.5dvh); margin-top: -4px; }
   }
+  /* ===== صف الكود/الصديق/الدعوة + صف البحث والإعدادات ===== */
+  .toprow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; }
+  .toprow .codebox { margin: 0; padding: 3px 16px; min-height: 0; flex: 0 0 auto; gap: 6px; }
+  .toprow .codebox .avatar { width: 28px; height: 28px; }
+  .toprow .codebox .code { font-size: 15px; letter-spacing: .12em; }
+  .toprow .codebox > span { display: none; }
+  .toprow .add { flex: 1 1 130px; margin: 0; padding: 0; min-width: 0; }
+  .toprow .add input { min-width: 0; padding: 4px 12px; font-size: 14px; }
+  .toprow .add button.primary { padding: 3px 14px; font-size: 14px; }
+  .toprow > button.small { padding: 3px 12px; font-size: 13px; }
+  .toolrow { display: flex; direction: ltr; justify-content: flex-end; align-items: center; gap: 8px; padding-inline: 10px; }
+  .toolrow .small { padding: 3px 12px; font-size: 13px; }
+  button.small.lsonly { display: none; }
+  #asr { position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.6); display: flex; align-items: flex-start; justify-content: center; padding: 12vh 12px 0; }
+  #asr .asr-box { width: min(100%, 460px); max-height: 70dvh; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--card, #14202e); border: 1px solid #EBC862; border-radius: 14px; }
+  #asr input { width: 100%; padding: 8px 12px; font-size: 16px; }
+  #asr .asr-res { display: flex; flex-wrap: wrap; gap: 6px; overflow-y: auto; }
+  /* ===== ضغط الأقسام الكبيرة في الشاشة الرئيسية ===== */
+  #addMsg:empty { display: none; }
+  .screen.home > header { padding-top: 4px; padding-bottom: 4px; min-height: 0; }
+  .screen.home .toolrow { margin: 0; padding-top: 2px; padding-bottom: 2px; }
+  .screen.home .toolrow .srow { margin: 0; }
+  .screen.home .toolrow .srow .hexi { padding: 3px 18px; min-height: 30px; font-size: 14px; }
+  .screen.home .wcard { margin: 4px 10px; padding: 6px 12px; }
+  .screen.home .flbar { padding-top: 0; padding-bottom: 0; }
+  .toprow { padding-top: 2px; padding-bottom: 2px; }
   /* ===== الوضع الأفقي: مقاس سطح المكتب + شريط الأزرار جانبي + ترتيب الشاشة الرئيسية ===== */
   .lsonly { display: none; }
   #ibflz { position: fixed; z-index: 400; display: flex; gap: 8px; padding: 8px 12px; background: var(--card, #14202e); border: 1px solid #EBC862; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
@@ -865,6 +889,9 @@
   #ibflz .lzb.on { background: linear-gradient(#EBC862,#D4A22F); color: #000; }
   @media (orientation: landscape) and (max-height: 560px) {
     .fb-q.lsonly { display: grid; }
+    button.small.lsonly { display: inline-block; }
+    .toprow .codebox > span { display: inline; }
+    .toprow { flex-wrap: nowrap; }
     body { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
     #focusbar { grid-column: 1; grid-row: 1; zoom: var(--lz, .65); }
     #root { grid-column: 1; grid-row: 2; min-height: 0; zoom: var(--lz, .65); }
@@ -872,12 +899,6 @@
     html[data-navside="left"] body { grid-template-columns: auto minmax(0, 1fr); }
     html[data-navside="left"] #focusbar, html[data-navside="left"] #root { grid-column: 2; }
     html[data-navside="left"] #ibfnav { grid-column: 1; box-shadow: 1px 0 0 rgba(255,203,71,.5); }
-    .screen.home { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; align-content: start; }
-    .screen.home > header, .screen.home > #addMsg, .screen.home > .wcard, .screen.home > .flbar, .screen.home > .list { grid-column: 1 / -1; }
-    .screen.home > .codebox { grid-column: 1; margin: 4px 10px; padding-block: 4px; }
-    .screen.home > .add:not([style]) { grid-column: 2; padding: 4px 10px 0; }
-    .screen.home > .add[style] { grid-column: 1; padding-top: 2px; }
-    .screen.home > .toolrow { grid-column: 2; margin-left: auto; margin-right: 0; padding-right: 10px; }
   }
 </style>
 </head>
@@ -1905,14 +1926,48 @@ function showSettings() {
     }));
     content.replaceChildren(...builders[setTab](render).filter(Boolean));
   };
-  mount(h("div", { class: "screen" }, h("header", {}, hback(showList), h("h2", {}, t2("set_title"))), tabRow, content));
+  mount(h("div", { class: "screen" }, h("header", {}, hback(showList), h("h2", {}, t2("set_title")), sizeBtn(), searchBtn()), tabRow, content));
   render();
 }
 
+function sizeBtn() {
+  const SZ = { ar: "المقاس", en: "Size", fr: "Taille" };
+  const zb = h("button", { type: "button", class: "small lsonly lzopen", "aria-label": SZ[LANG] || SZ.en }, "⤢ " + (SZ[LANG] || SZ.en));
+  zb.addEventListener("click", (e) => { e.stopPropagation(); if (window.IBF_openLZ) window.IBF_openLZ(zb); });
+  return zb;
+}
+function searchBtn() {
+  const sr = h("button", { type: "button", class: "small", "aria-label": "Search" });
+  sr.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:middle"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  sr.addEventListener("click", showAppSearch);
+  return sr;
+}
 function settingsRow() {
   const b = h("button", { type: "button", class: "srow" }, mkBar(h("span", { class: "grow" }, t2("set_title"))));
   b.addEventListener("click", showSettings);
-  return h("div", { class: "toolrow" }, b);
+  return h("div", { class: "toolrow" }, sizeBtn(), searchBtn(), b);
+}
+/* ----- بحث داخل التطبيق: الأصدقاء + الأقسام ----- */
+function showAppSearch() {
+  if (document.getElementById("asr")) return;
+  const PH = { ar: "ابحث في التطبيق…", en: "Search the app…", fr: "Rechercher…" };
+  const inp = h("input", { type: "search", placeholder: PH[LANG] || PH.en, autocomplete: "off" });
+  const res = h("div", { class: "asr-res" });
+  const bg = h("div", { id: "asr" }, h("div", { class: "asr-box" }, inp, res));
+  const close = () => { bg.remove(); document.removeEventListener("keydown", esc); };
+  const esc = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", esc);
+  bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+  const secs = [[t2("set_title"), showSettings], [t(47), showAbout], [AVT("btn"), () => openAvatarPicker(() => showList())]];
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase(); res.replaceChildren();
+    const items = [];
+    contacts.filter((c) => c.status === "accepted").forEach((c) => { const n = String(dispName(c) || c.name || ""); if (!q || n.toLowerCase().includes(q)) items.push([n || t(32), () => openChat(c)]); });
+    secs.forEach(([n, f]) => { if (q && String(n).toLowerCase().includes(q)) items.push([n, f]); });
+    items.slice(0, 30).forEach(([n, f]) => { const b = h("button", { type: "button", class: "small" }, n); b.addEventListener("click", () => { close(); f(); }); res.append(b); });
+  };
+  inp.addEventListener("input", draw); draw();
+  document.body.append(bg); inp.focus();
 }
 
 /* ----- رسالة التوجيه إلى About عند أول فتح ----- */
@@ -3043,8 +3098,8 @@ function initFocusBar() {
   rootEl.style.setProperty("--lz", LZ[lzI]);
   let nSide = "right"; try { if (localStorage.getItem("ibf_ns") === "left") nSide = "left"; } catch (_) {}
   rootEl.setAttribute("data-navside", nSide);
-  const zb = h("button", { class: "fb-q lsonly", type: "button", "aria-label": "Desktop size" });
-  zb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#EBC862" stroke-width="2"/><path d="M15 15l5.5 5.5" stroke="#EBC862" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const zb = h("button", { class: "fb-q lsonly lzopen", type: "button", "aria-label": "Screen size" });
+  zb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6" fill="none" stroke="#EBC862" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const sb = h("button", { class: "fb-q lsonly", type: "button", "aria-label": "Move buttons" });
   sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" fill="none" stroke="#EBC862" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   sb.addEventListener("click", () => {
@@ -3053,8 +3108,7 @@ function initFocusBar() {
   });
   let lzPop = null;
   const closeLz = () => { if (lzPop) { lzPop.remove(); lzPop = null; } };
-  zb.addEventListener("click", (e) => {
-    e.stopPropagation();
+  const openLZ = (anchor) => {
     if (lzPop) { closeLz(); return; }
     lzPop = h("div", { id: "ibflz", dir: "ltr" }, ...LZ.map((z, i) => {
       const b = h("button", { type: "button", class: "lzb" + (i === lzI ? " on" : ""), "aria-label": String(i + 1) }, String(i + 1));
@@ -3062,13 +3116,15 @@ function initFocusBar() {
       return b;
     }));
     document.body.append(lzPop);
-    const r = zb.getBoundingClientRect(), w = lzPop.offsetWidth;
+    const r = anchor.getBoundingClientRect(), w = lzPop.offsetWidth;
     lzPop.style.top = Math.round(r.bottom + 6) + "px";
     lzPop.style.left = Math.round(Math.min(Math.max(6, r.left + r.width / 2 - w / 2), innerWidth - w - 6)) + "px";
-  });
-  document.addEventListener("pointerdown", (e) => { if (lzPop && !lzPop.contains(e.target) && !zb.contains(e.target)) closeLz(); }, true);
+  };
+  window.IBF_openLZ = openLZ;
+  zb.addEventListener("click", (e) => { e.stopPropagation(); openLZ(zb); });
+  document.addEventListener("pointerdown", (e) => { if (lzPop && !lzPop.contains(e.target) && !e.target.closest(".lzopen")) closeLz(); }, true);
   window.addEventListener("resize", closeLz);
-  bar.replaceChildren(clk, dk, mu, br, zb, sb, bat, net);
+  bar.replaceChildren(clk, dk, mu, br, sb, bat, net);
 
   const pad = (n) => String(n).padStart(2, "0");
   function drawClock() {
@@ -3777,8 +3833,6 @@ function showList() {
     } catch (_) {}
     setTimeout(() => { shareBtn.textContent = INV("btn"); }, 1500);
   });
-  const avBtn = h("button", { class: "small" }, AVT("btn"));
-  avBtn.addEventListener("click", () => openAvatarPicker(() => showList()));
   const meAv = avatarEl({ av: me.av, name: me.name });
   meAv.style.cursor = "pointer"; meAv.setAttribute("role", "button"); meAv.setAttribute("aria-label", AVT("btn"));
   meAv.addEventListener("click", () => openAvatarPicker(() => showList()));
@@ -3806,9 +3860,10 @@ function showList() {
   paintFL();
   mount(h("div", { class: "screen home" },
     h("header", {}, h("h2", { "aria-label": APP_NAME }, brandNode()), ownerBadge(), hpuNode(), h("button", { class: "small", style: "color:#fff;border-color:#fff", onclick: showAbout }, t(47))),
-    h("div", { class: "codebox" }, meAv, h("span", {}, t(48)), h("b", { class: "code" }, me.code), copyBtn),
-    h("div", { class: "add" }, addInput, addBtn),
-    h("div", { class: "add", style: "justify-content:center" }, avBtn, shareBtn),
+    h("div", { class: "toprow" },
+      h("div", { class: "codebox" }, meAv, h("span", {}, t(48)), h("b", { class: "code" }, me.code), copyBtn),
+      h("div", { class: "add" }, addInput, addBtn),
+      shareBtn),
     addMsg,
     settingsRow(),
     welcomeCard(),
@@ -4192,7 +4247,7 @@ function openChat(c, push = true) {
   }, true);
 
   mount(h("div", { class: "screen" },
-    h("header", {}, back, peerPair(c), h("h2", {}, dispName(c) || t(32)), rd, srch, cog),
+    h("header", {}, back, peerPair(c), h("h2", {}, dispName(c) || t(32)), sizeBtn(), rd, srch, cog),
     box,
     selbar,
     h("div", { class: "composer" + (CV.btnSide === "left" ? " btnleft" : "") }, input, h("div", { class: "cstack" }, sendBtn, attach), fileInput)));
