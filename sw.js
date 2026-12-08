@@ -1,7 +1,8 @@
 // IBeeFree: نسخة محلية للواجهة ليفتح التطبيق بدون إنترنت (حفظ أساسي).
 // الواجهة: الشبكة أولاً ثم النسخة المحفوظة. مكتبات Firebase والخطوط: النسخة المحفوظة أولاً (تُحفظ عند أول فتح بالإنترنت).
 // طلبات Firestore والمصادقة لا تمر من هنا إطلاقاً.
-const CACHE = "chat-shell-v8";
+const CACHE = "chat-shell-v9";
+const ROOT = new URL("./", self.location.href).pathname;   // مسار التطبيق: لا نخزّن نسخاً قديمة (index_fix...) كأنها الصفحة الرئيسية
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "logo.png"];
 const CDN = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
 
@@ -42,8 +43,8 @@ self.addEventListener("fetch", (e) => {
   // صفحة التطبيق: الشبكة أولاً، وبدون إنترنت نعرض النسخة المحفوظة
   if (r.mode === "navigate") {
     e.respondWith(
-      fetch(r)
-        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => { c.put("index.html", copy.clone()); c.put(r, copy); }); } return res; })
+      fetch(r, { cache: "no-cache" })
+        .then((res) => { if (res.status === 200) { const copy = res.clone(); const isShell = url.pathname === ROOT || url.pathname === ROOT + "index.html"; caches.open(CACHE).then((c) => { if (isShell) c.put("index.html", copy.clone()); c.put(r, copy); }).catch(() => {}); } return res; })
         .catch(() => caches.match(r).then((hit) => hit || caches.match("index.html") || caches.match("./")))
     );
     return;
@@ -51,8 +52,8 @@ self.addEventListener("fetch", (e) => {
 
   // بقية ملفات الموقع: الشبكة أولاً، والنسخة المحفوظة عند انقطاعها
   e.respondWith(
-    fetch(r)
-      .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy)); } return res; })
+    fetch(r, { cache: "no-cache" })
+      .then((res) => { if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(r, copy)).catch(() => {}); } return res; })
       .catch(() => caches.match(r))
   );
 });
