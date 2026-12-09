@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.cbyhpu.twa",
+    "sha256_cert_fingerprints": ["BC:9E:9B:BA:04:70:6D:36:DA:A2:53:7B:13:02:41:B8:77:FF:C0:8A:09:93:F3:40:B6:F0:65:05:34:FC:50:A6"]
+  }
+}]
